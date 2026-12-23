@@ -1,4 +1,4 @@
-const CACHE = 'brainfeed-v1';
+const CACHE = 'brainfeed-v2';
 const ASSETS = ['./', 'index.html', 'styles.css', 'cards.js', 'assets.js', 'app.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

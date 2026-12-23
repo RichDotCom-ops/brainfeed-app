@@ -11,7 +11,7 @@ html,body{ height:100%; }
 body{ background:#E9E4D8; font-family:'Outfit',system-ui,-apple-system,sans-serif; color:var(--ink); }
 button{ font-family:inherit; border:none; background:none; cursor:pointer; color:inherit; }
 
-.app{ position:relative; max-width:480px; margin:0 auto; height:100dvh; background:var(--cream); overflow:hidden; }
+.app{ position:relative; max-width:480px; margin:0 auto; height:100vh; height:100dvh; background:var(--cream); overflow:hidden; }
 @media (min-width:520px){ .app{ box-shadow:0 0 60px rgba(17,17,17,.18); } }
 
 /* ---------- views & tab bar ---------- */
@@ -46,8 +46,17 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .feed::-webkit-scrollbar{ display:none; }
 
 .fcard{ position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
-  padding:calc(env(safe-area-inset-top,0px) + 74px) 24px 0; overflow:hidden; }
-.fcard-inner{ margin-right:64px; } /* room for the rail */
+  display:flex; flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 74px) 24px 16px; overflow:hidden; }
+/* content zone: takes whatever room is left, clips (never overlaps the meta row) */
+.fcard-inner{ flex:1 1 auto; min-height:0; overflow:hidden; margin-right:64px; /* room for the rail */
+  display:flex; flex-direction:column; position:relative; }
+.fcard-inner > *{ flex:none; }
+/* last-resort text clamp (set by fitCard): line-clamp + soft bottom fade */
+.clamp-block{ display:-webkit-box !important; -webkit-box-orient:vertical; overflow:hidden;
+  -webkit-line-clamp:var(--clamp-lines, 4);
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 20px), rgba(0,0,0,.3));
+          mask-image:linear-gradient(#000 calc(100% - 20px), rgba(0,0,0,.3)); }
 .chip{ display:inline-flex; align-items:center; gap:7px; border-radius:999px; padding:7px 13px;
   font-size:11px; font-weight:700; letter-spacing:1.6px; color:#fff; background:var(--blue); }
 .chip .cdot{ width:6px; height:6px; border-radius:50%; background:#fff; opacity:.85; }
@@ -65,7 +74,24 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .read-story{ margin-top:18px; display:inline-flex; align-items:center; gap:8px; background:var(--ink); color:#fff;
   border-radius:999px; padding:12px 20px; font-size:14px; font-weight:700; box-shadow:0 10px 20px rgba(17,17,17,.18); }
 
-.card-meta{ position:absolute; left:24px; bottom:18px; right:104px; z-index:5;
+/* fit steps (set by fitCard when a card's content is too tall for its zone):
+   headline steps down first, the spot art gives up its space, text clamps last */
+.fcard[data-fit="1"] .hook{ font-size:30px; }
+.fcard[data-fit="2"] .hook{ font-size:26px; }
+.fcard[data-fit="3"] .hook{ font-size:23px; letter-spacing:-.4px; }
+.fcard[data-fit="1"] .quiz-q{ font-size:26px; }
+.fcard[data-fit="2"] .quiz-q{ font-size:23px; }
+.fcard[data-fit="3"] .quiz-q{ font-size:21px; }
+.fcard[data-fit="1"] .word-big{ font-size:40px; }
+.fcard[data-fit="2"] .word-big{ font-size:35px; }
+.fcard[data-fit="3"] .word-big{ font-size:31px; }
+.fcard[data-fit="2"] .spot{ width:150px; height:112px; margin-top:10px; }
+.fcard[data-fit="3"] .spot{ display:none; }
+.fcard[data-fit="3"] .nugget{ font-size:15.5px; }
+.fcard[data-fit="3"] .quiz-answers{ margin-top:18px; gap:9px; }
+.fcard[data-fit="3"] .answer{ padding:13px 15px; }
+
+.card-meta{ flex:none; margin-top:auto; margin-right:80px; padding-top:12px;
   font-size:13px; font-weight:600; color:var(--ink); }
 .card-meta .cm-topic{ font-weight:800; }
 .card-meta .cm-sub{ display:block; margin-top:3px; font-size:12.5px; font-weight:500; color:var(--gray); }

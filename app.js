@@ -94,13 +94,17 @@ function rebuildDeck(){
   var oi = deckIds.indexOf('sci-octopus');
   if(oi>0){ deckIds.splice(oi,1); deckIds.unshift('sci-octopus'); }
   feedEl.innerHTML='';
-  deckIds.forEach(function(id){ feedEl.appendChild(cardEl(CARDS[id])); });
+  var fresh = [];
+  deckIds.forEach(function(id){ var el = cardEl(CARDS[id]); feedEl.appendChild(el); fresh.push(el); });
   feedEl.scrollTop = 0;
+  fitCards(fresh);
   observeCards(); updateProgress();
 }
 function appendDeck(){
   var more = buildBatch(deckIds.slice(), 14);
-  more.forEach(function(id){ deckIds.push(id); feedEl.appendChild(cardEl(CARDS[id])); });
+  var fresh = [];
+  more.forEach(function(id){ deckIds.push(id); var el = cardEl(CARDS[id]); feedEl.appendChild(el); fresh.push(el); });
+  fitCards(fresh);
   observeCards();
 }
 
@@ -153,6 +157,45 @@ function cardEl(c){
   if(c.type==='quiz') restoreQuiz(el, c);
   return el;
 }
+/* ---------------- card fit ----------------
+   A card's meta row sits in normal flow under a clipped content zone, so text
+   can never print over it. fitCard shrinks the headline through size steps
+   when the content still overflows, then — last resort — line-clamps the
+   longest text block (with a soft fade) until the card fits its zone. */
+function clampables(inner){
+  var sel = ['.nugget', '.word-meaning', '.quiz-feedback', '.word-example', '.quiz-q'];
+  var out = [];
+  sel.forEach(function(s){ var b = inner.querySelector(s); if(b) out.push(b); });
+  return out;
+}
+function fitCard(el){
+  var inner = el.querySelector('.fcard-inner');
+  if(!inner || !inner.clientHeight) return; /* not laid out yet — the post-insert pass handles it */
+  var blocks = clampables(inner);
+  blocks.forEach(function(b){ b.classList.remove('clamp-block'); b.style.removeProperty('--clamp-lines'); });
+  el.dataset.fit = '0';
+  function over(){ return inner.scrollHeight > inner.clientHeight + 1; }
+  var level = 0;
+  while(over() && level < 3){ level++; el.dataset.fit = String(level); }
+  for(var bi = 0; bi < blocks.length && over(); bi++){
+    var block = blocks[bi];
+    var cs = getComputedStyle(block);
+    var lh = parseFloat(cs.lineHeight);
+    if(!(lh > 0)) lh = parseFloat(cs.fontSize) * 1.4;
+    var lines = Math.max(1, Math.round(block.scrollHeight / lh));
+    block.style.setProperty('--clamp-lines', String(lines));
+    block.classList.add('clamp-block');
+    while(over() && lines > 1){ lines--; block.style.setProperty('--clamp-lines', String(lines)); }
+  }
+}
+function fitCards(list){ Array.prototype.forEach.call(list, fitCard); }
+function refitAll(){ fitCards(feedEl.querySelectorAll('.fcard')); }
+var fitTimer = null;
+window.addEventListener('resize', function(){
+  clearTimeout(fitTimer); fitTimer = setTimeout(refitAll, 120);
+});
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
+
 function restoreQuiz(el, c){
   var st = state.quiz[c.id];
   if(!st || !st.done) return;
@@ -170,6 +213,7 @@ function paintQuizDone(el, c, silent){
     slot.innerHTML = '<div class="quiz-feedback"><b>Right.</b> '+c.why+'</div>'
       + '<div class="quiz-status">Check passed · '+dayStats().passed.length+' today · Keep going</div>';
   }
+  fitCard(el); /* the feedback block changes the card's height needs */
 }
 
 /* ---------------- feed behaviour ---------------- */
@@ -252,6 +296,7 @@ function answerQuiz(btn){
     setTimeout(function(){ btn.classList.remove('shake'); }, 450);
     var slot = $('.quiz-slot', card);
     if(slot) slot.innerHTML = '<div class="quiz-status">Not that one — try again.</div>';
+    fitCard(card);
   }
 }
 
