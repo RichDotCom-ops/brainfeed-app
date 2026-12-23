@@ -72,6 +72,10 @@
         <div class="chart" id="weekChart"></div>
       </div>
       <div class="section-cap">SETTINGS</div>
+      <button class="setrow" id="notifRow">
+        <span>Daily reminder</span><span class="sp"></span>
+        <span class="switch" id="notifSwitch"><i></i></span>
+      </button>
       <button class="setrow" id="replayBtn">
         <span>Replay welcome</span><span class="sp"></span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6A61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg>
@@ -177,6 +181,20 @@
       </div>
       <div class="ob-topics-foot">
         <button class="btn-pill" id="obStart">Start scrolling</button>
+      </div>
+    </div>
+    <div class="ob-notif" id="obNotif">
+      <div class="ob-notif-body">
+        <div class="bell-well">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15.4v-4.9c0-3.3-2.6-5.7-6-5.7s-6 2.4-6 5.7v4.9l-1.35 2.95a.6.6 0 0 0 .55.85h13.6a.6.6 0 0 0 .55-.85L18 15.4Z"/><path d="M10.3 20.8a1.95 1.95 0 0 0 3.4 0"/><path d="M3.6 7.4a7.4 7.4 0 0 0-1 3" stroke="#F2A93B" stroke-width="2"/><path d="M20.4 7.4a7.4 7.4 0 0 1 1 3" stroke="#F2A93B" stroke-width="2"/></svg>
+        </div>
+        <h1>A daily nudge<br>to learn</h1>
+        <p class="sub">One short reminder a day, so you come back and learn something new. Just one — never spam.</p>
+      </div>
+      <div class="ob-notif-foot">
+        <button class="btn-pill" id="obNotifAllow">Allow notifications</button>
+        <button class="ob-skip" id="obNotifSkip">Not now</button>
+        <p class="ob-note">You can change this any time in the You tab.</p>
       </div>
     </div>
   </div>

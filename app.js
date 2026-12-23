@@ -55,6 +55,33 @@ function dayStats(){
 function persist(){ save('topics',state.topics); save('likes',state.likes); save('saves',state.saves);
   save('quiz',state.quiz); save('stats',state.stats); save('onboarded',state.onboarded); }
 
+/* ---------------- notifications ----------------
+   The web app only records Hassan's choice (bf_notif: "on"/"off" as a raw
+   string; unset means off) and, inside the native shell, asks the wrapper
+   over the WebView bridge to do the actual permission prompt/scheduling.
+   On plain web there is no bridge and nothing else happens — the web
+   Notification API is never touched, and nothing errors without a bridge. */
+function notifChoice(){
+  try{
+    var v = localStorage.getItem('bf_notif');
+    if(v){ try{ v = JSON.parse(v); }catch(e){} } /* tolerate a JSON-encoded value too */
+    return v === 'on' ? 'on' : 'off';
+  }catch(e){ return 'off'; }
+}
+function setNotifChoice(on){
+  try{ localStorage.setItem('bf_notif', on ? 'on' : 'off'); }catch(e){}
+}
+function postToNative(msg){
+  try{
+    if(window.ReactNativeWebView && window.ReactNativeWebView.postMessage)
+      window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+  }catch(e){}
+}
+function renderNotif(){
+  var sw = $('#notifSwitch');
+  if(sw) sw.classList.toggle('on', notifChoice()==='on');
+}
+
 /* ---------------- no-repeat cycle memory ----------------
    Every card that becomes the active card is marked seen for the current
    cycle and never drawn again until the whole enabled pool has been seen.
@@ -582,6 +609,7 @@ document.addEventListener('click', function(e){
 /* ---------------- you / stats ---------------- */
 var BAR_COLORS = ['#2B50E0','#F5B93F','#F0563A','#F2A93B','#2B50E0','#F5B93F','#111111'];
 function renderYou(){
+  renderNotif();
   var ds = dayStats();
   $('#statCards').textContent = ds.seen.length;
   var mins = ds.seconds ? Math.max(1, Math.round(ds.seconds/60)) : 0;
@@ -620,6 +648,13 @@ $$('.tab').forEach(function(t){ t.addEventListener('click', function(){ showView
 $('#mixPill').addEventListener('click', function(){ showView('topics'); });
 
 /* ---------------- settings ---------------- */
+$('#notifRow').addEventListener('click', function(){
+  var on = notifChoice() !== 'on';
+  setNotifChoice(on);
+  renderNotif();
+  postToNative({ type:'notifications', action:'set', enabled:on });
+  toast(on ? 'Daily reminder on' : 'Daily reminder off');
+});
 $('#replayBtn').addEventListener('click', function(){
   state.onboarded = false; persist(); showOnboarding();
 });
@@ -635,6 +670,7 @@ var obWrap = $('#obWrap'), obTrack = $('#obTrack');
 function showOnboarding(){
   obWrap.classList.add('on');
   $('#obTopics').classList.remove('on');
+  $('#obNotif').classList.remove('on');
   obTrack.style.display='flex'; obTrack.scrollLeft = 0;
   renderTopics();
 }
@@ -656,10 +692,26 @@ $('#obToTopics').addEventListener('click', function(){
   $('#obTopics').classList.add('on');
   renderTopics();
 });
+/* topics pick done → notifications step (users who already finished
+   onboarding never see it: showOnboarding only runs for them via Replay,
+   and the choice simply defaults to off until they pick) */
 $('#obStart').addEventListener('click', function(){
+  $('#obTopics').classList.remove('on');
+  $('#obNotif').classList.add('on');
+});
+function finishOnboarding(){
   state.onboarded = true; persist();
   hideOnboarding(); rebuildDeck();
   toast('Welcome to your smarter scroll');
+}
+$('#obNotifAllow').addEventListener('click', function(){
+  setNotifChoice(true);
+  postToNative({ type:'notifications', action:'request' });
+  finishOnboarding();
+});
+$('#obNotifSkip').addEventListener('click', function(){
+  setNotifChoice(false);
+  finishOnboarding();
 });
 
 /* ---------------- init ---------------- */
@@ -669,6 +721,7 @@ $$('img[data-img]').forEach(function(img){
 });
 if(window.BF_IMGS) $('#youArt').src = window.BF_IMGS.icon;
 renderTopics();
+renderNotif();
 rebuildDeck();
 if(!state.onboarded) showOnboarding();
 })();

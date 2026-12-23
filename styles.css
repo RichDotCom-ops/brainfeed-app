@@ -288,6 +288,25 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .ob-topics-foot{ padding:8px 24px calc(env(safe-area-inset-bottom,0px) + 26px); }
 .ob-topics-foot .btn-pill{ width:100%; }
 
+/* notifications step: after the topics pick, before the feed — same
+   full-screen overlay pattern as .ob-topics */
+.ob-notif{ position:absolute; inset:0; display:none; flex-direction:column; background:var(--cream); }
+.ob-notif.on{ display:flex; }
+.ob-notif-body{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding:calc(env(safe-area-inset-top,0px) + 30px) 30px 10px; }
+.ob-notif.on .ob-notif-body{ animation:riseIn .38s cubic-bezier(.22,.8,.3,1) both; }
+.ob-notif.on .ob-notif-foot{ animation:riseIn .38s cubic-bezier(.22,.8,.3,1) .08s both; }
+.ob-notif .bell-well{ width:106px; height:106px; border-radius:50%; background:rgba(245,185,63,.22);
+  display:flex; align-items:center; justify-content:center; }
+.ob-notif h1{ margin-top:27px; font-size:34px; font-weight:800; line-height:1.08; letter-spacing:-.7px; }
+.ob-notif .sub{ margin-top:13px; font-size:15px; line-height:1.5; color:var(--gray); font-weight:500; max-width:292px; }
+.ob-notif-foot{ padding:8px 24px calc(env(safe-area-inset-bottom,0px) + 26px);
+  display:flex; flex-direction:column; align-items:center; }
+.ob-notif-foot .btn-pill{ width:100%; }
+.ob-skip{ margin-top:13px; padding:8px 16px; font-size:15px; font-weight:600; color:var(--gray); transition:transform .13s ease; }
+.ob-skip:active{ transform:scale(.96); }
+.ob-note{ margin-top:9px; font-size:12.5px; font-weight:500; color:var(--faint); }
+
 /* ---------- sheet & toast ---------- */
 .sheet-wrap{ position:absolute; inset:0; z-index:50; display:none; }
 .sheet-wrap.on{ display:block; }

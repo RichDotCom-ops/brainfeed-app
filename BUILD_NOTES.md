@@ -320,6 +320,49 @@ setting and skips itself).
 - Deploy note: re-upload via the browser web-UI route — changed
   `app.js`, `styles.css`, `sw.js`, `BUILD_NOTES.md`.
 
+## Onboarding notifications step (2026-12-23)
+
+Hassan's direction: onboarding should ask "allow notifications" for a daily
+reminder. The web app records the choice and, inside the native shell, asks
+the wrapper to do the actual prompting — the web Notification API is never
+used.
+
+- **New onboarding step** (`#obNotif` in `index.html`): after the topics
+  pick, "Start scrolling" now advances to a notifications page instead of
+  finishing — drawn bell SVG in an amber well (no emoji), headline "A daily
+  nudge to learn", plain-English body ("One short reminder a day… Just one —
+  never spam."), a black pill "Allow notifications" and a quiet "Not now"
+  text button. Both choices finish onboarding and enter the feed.
+- **Persistence:** the choice is stored as a raw string in localStorage
+  `bf_notif` (`"on"`/`"off"`; the reader also tolerates a JSON-encoded
+  value). Unset = off. Users who already finished onboarding are never
+  re-shown the page; it only appears in the first-run flow (or Replay).
+- **Native bridge:** on "Allow", if `window.ReactNativeWebView` exists the
+  app posts `{"type":"notifications","action":"request"}` via
+  `postMessage`. On plain web (no bridge) the choice is simply persisted —
+  no prompt, no error.
+- **Settings toggle:** the You tab gains a "Daily reminder" `.setrow` with
+  the standard `.switch`, reflecting `bf_notif`. Changing it persists the
+  choice, toasts, and — bridge permitting — posts
+  `{"type":"notifications","action":"set","enabled":true/false}`.
+- **Verified** (headless Chromium, real Outfit TTFs, 47px inset simulated):
+  smoke click-through **91/91** — the prior checks plus the notifications
+  step in both directions (Allow in the fresh run; Not now via Replay
+  welcome), onboarding not finishing before the choice, `bf_notif`
+  persistence across reload, the page never re-shown to an onboarded user,
+  and the You toggle flipping/persisting both ways — zero console errors.
+  Bridge run **9/9** with a fake `ReactNativeWebView`: exact `request`
+  payload on Allow, exact `set` payloads on toggle. Fit audit **PASS**:
+  full 1,025-card deck at 390×844, 390×700 and 320×693 — zero overflow,
+  meta clear, answered worst-case quizzes fitting at steps 4–5. Screenshot
+  in `test-shots-notif/` (local-only). One test-harness note: the smoke
+  story-sheet step now grows the deck before looking for a story card —
+  the shuffled first batch can legitimately contain zero stories (a
+  pre-existing flake, unrelated to this change).
+- `sw.js`: cache bumped `brainfeed-v8` → `brainfeed-v9`.
+- Deploy note: re-upload via the browser web-UI route — changed
+  `index.html`, `app.js`, `styles.css`, `sw.js`, `BUILD_NOTES.md`.
+
 ## Decisions
 - 2026-12-23 (Hassan): Like/save counts in the prototype are local placeholder numbers. Decision: make them REAL with a server before launch — a small backend will count likes/saves across all users, and the app will read/write real totals. Do not launch with fake counts. (The heart's local taste-learning behavior stays regardless.)
 - 2026-12-23 (Hassan, supersedes the entry above): KEEP the seeded like/save counts. His call: people are drawn to posts that already show a lot of likes (social proof). The counts stay as they are in the product. If a server is built later, it can take over from the seeded numbers.

@@ -1,4 +1,4 @@
-const CACHE = 'brainfeed-v8';
+const CACHE = 'brainfeed-v9';
 const ASSETS = ['./', 'index.html', 'styles.css', 'cards.js', 'assets.js', 'app.js', 'manifest.webmanifest', 'icons/icon.svg',
   'content/cards-science-space.js', 'content/cards-history-psych.js', 'content/cards-money-body.js', 'content/cards-words-how.js',
   'content/cards-science-space-2.js', 'content/cards-history-psych-2.js', 'content/cards-money-body-2.js', 'content/cards-words-how-2.js',
