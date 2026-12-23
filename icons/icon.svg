@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
+  <!-- blue learning cards -->
+  <g transform="rotate(-8 150 320)">
+    <rect x="66" y="238" width="168" height="168" rx="34" fill="#2B50E0"/>
+    <path d="M150 286c-13-12-30-17-52-17v104c22 0 39 5 52 17 13-12 30-17 52-17V269c-22 0-39 5-52 17Z" fill="#FBF7EF"/>
+  </g>
+  <g transform="rotate(7 356 190)">
+    <rect x="272" y="106" width="168" height="168" rx="34" fill="#2B50E0"/>
+    <circle cx="356" cy="168" r="27" fill="none" stroke="#F5B93F" stroke-width="11"/>
+    <path d="M356 141v-24M356 219v-24M329 190h-24M407 190h-24M337 171l-17-17M375 209l17 17M375 171l17-17M337 209l-17 17" stroke="#F5B93F" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-4 350 356)">
+    <rect x="266" y="272" width="168" height="168" rx="34" fill="#2B50E0"/>
+    <path d="m306 356 34 34 56-62" fill="none" stroke="#F0563A" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- confetti -->
+  <path d="M96 128c14-20 30-20 40-4" fill="none" stroke="#2B50E0" stroke-width="13" stroke-linecap="round"/>
+  <path d="M420 84c-6 16-18 22-30 18" fill="none" stroke="#F5B93F" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="112" cy="196" r="11" fill="#F0563A"/>
+  <circle cx="446" cy="300" r="11" fill="#F2A93B"/>
+  <path d="M238 66l6 16 16 6-16 6-6 16-6-16-16-6 16-6Z" fill="#F5B93F"/>
+</svg>
