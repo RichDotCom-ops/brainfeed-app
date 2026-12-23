@@ -31,7 +31,8 @@ var TOPICS = [
   { id:'how',     name:'How Things Work',  desc:'Everyday machines, explained' }
 ];
 var TOPIC_NAME = {}; TOPICS.forEach(function(t){ TOPIC_NAME[t.id]=t.name; });
-var CARDS = {}; window.BF_CARDS.forEach(function(c){ CARDS[c.id]=c; });
+var ALL_CARDS = window.BF_CARDS.concat(window.BF_CARDS_EXTRA || []);
+var CARDS = {}; ALL_CARDS.forEach(function(c){ CARDS[c.id]=c; });
 
 /* ---------------- state ---------------- */
 function load(k, dflt){ try{ var v=localStorage.getItem('bf_'+k); return v?JSON.parse(v):dflt; }catch(e){ return dflt; } }
@@ -54,6 +55,34 @@ function dayStats(){
 function persist(){ save('topics',state.topics); save('likes',state.likes); save('saves',state.saves);
   save('quiz',state.quiz); save('stats',state.stats); save('onboarded',state.onboarded); }
 
+/* ---------------- no-repeat cycle memory ----------------
+   Every card that becomes the active card is marked seen for the current
+   cycle and never drawn again until the whole enabled pool has been seen.
+   When the pool runs dry a new cycle starts: the seen-set clears, but the
+   last 30 seen cards stay held out for the first stretch of the new cycle
+   so nothing repeats back-to-back across the boundary. Likes and saves
+   live in their own state and are untouched by cycle resets. */
+var cycle = load('seenCycleV1', null);
+if(!cycle || !Array.isArray(cycle.order) || !Array.isArray(cycle.hold))
+  cycle = { n:1, order:[], hold:[], holdActive:false };
+var seenSet = {};
+cycle.order.forEach(function(id){ seenSet[id]=1; });
+function saveCycle(){ save('seenCycleV1', cycle); }
+function markSeen(id){
+  if(seenSet[id]) return;
+  seenSet[id] = 1;
+  cycle.order.push(id);
+  saveCycle();
+}
+function startNewCycle(){
+  cycle.hold = cycle.order.slice(-30);
+  cycle.order = [];
+  seenSet = {};
+  cycle.holdActive = cycle.hold.length > 0;
+  cycle.n++;
+  saveCycle();
+}
+
 /* ---------------- helpers ---------------- */
 function $(s, r){ return (r||document).querySelector(s); }
 function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
@@ -75,10 +104,20 @@ var ICON = {
 /* ---------------- deck ---------------- */
 var feedEl = $('#feed');
 var deckIds = [];
-function pool(){ return window.BF_CARDS.filter(function(c){ return state.topics[c.topic]; }); }
-function buildBatch(excludeIds, size){
-  var p = pool().filter(function(c){ return excludeIds.indexOf(c.id)===-1; });
-  if(!p.length) p = pool().filter(function(c){ return excludeIds.slice(-8).indexOf(c.id)===-1; });
+function pool(){ return ALL_CARDS.filter(function(c){ return state.topics[c.topic]; }); }
+/* Cards that can still be drawn: enabled topics, not seen this cycle, not
+   already sitting in the deck. Held-out cards (the previous cycle's last
+   30) only become eligible when includeHeld is true. */
+function eligible(includeHeld){
+  var inDeck = {};
+  deckIds.forEach(function(id){ inDeck[id]=1; });
+  return pool().filter(function(c){
+    if(seenSet[c.id] || inDeck[c.id]) return false;
+    if(!includeHeld && cycle.holdActive && cycle.hold.indexOf(c.id)>-1) return false;
+    return true;
+  });
+}
+function weave(p, size){
   var quizzes = shuffle(p.filter(function(c){ return c.type==='quiz'; }));
   var rest = shuffle(p.filter(function(c){ return c.type!=='quiz'; }));
   var batch = rest.slice(0, size);
@@ -88,11 +127,46 @@ function buildBatch(excludeIds, size){
   if(qi<quizzes.length && batch.length>=3) batch.push(quizzes[qi]);
   return batch.map(function(c){ return c.id; });
 }
+function buildBatch(size){
+  var batch = weave(eligible(false), size);
+  if(batch.length < size && cycle.holdActive){
+    /* running low: release the holdout early rather than starve the feed */
+    cycle.holdActive = false; saveCycle();
+    batch = weave(eligible(true), size);
+  }
+  if(!batch.length){
+    var poolExhausted = !pool().some(function(c){ return !seenSet[c.id]; });
+    if(poolExhausted){
+      /* every enabled card has been seen — begin a new cycle. This fires
+         exactly once per cycle: afterwards the pool is fully unseen, so
+         repeated append calls near the end of a saturated deck cannot
+         churn cycles and overwrite the holdout. */
+      startNewCycle();
+      batch = weave(eligible(false), size);
+      if(!batch.length && cycle.holdActive){ cycle.holdActive = false; saveCycle(); batch = weave(eligible(true), size); }
+      if(!batch.length){
+        /* last resort (pool barely bigger than the deck itself): allow any
+           enabled card not already in the deck, seen or not */
+        var inDeck = {}; deckIds.forEach(function(id){ inDeck[id]=1; });
+        batch = weave(pool().filter(function(c){ return !inDeck[c.id]; }), size);
+      }
+    }
+    /* otherwise everything unseen is already queued in the deck — nothing
+       to append right now; the cycle turns over once those have been seen */
+  }
+  return batch;
+}
 function rebuildDeck(){
-  deckIds = buildBatch([], 26);
-  /* the octopus hero card always opens the feed, like the mockups */
+  deckIds = [];
+  deckIds = buildBatch(26);
+  /* the octopus hero card opens the feed while it is still unseen,
+     like the mockups */
   var oi = deckIds.indexOf('sci-octopus');
   if(oi>0){ deckIds.splice(oi,1); deckIds.unshift('sci-octopus'); }
+  else if(oi===-1 && !seenSet['sci-octopus'] && !(cycle.holdActive && cycle.hold.indexOf('sci-octopus')>-1)
+          && state.topics.science && deckIds.length){
+    deckIds.pop(); deckIds.unshift('sci-octopus');
+  }
   feedEl.innerHTML='';
   var fresh = [];
   deckIds.forEach(function(id){ var el = cardEl(CARDS[id]); feedEl.appendChild(el); fresh.push(el); });
@@ -101,7 +175,7 @@ function rebuildDeck(){
   observeCards(); updateProgress();
 }
 function appendDeck(){
-  var more = buildBatch(deckIds.slice(), 14);
+  var more = buildBatch(14);
   var fresh = [];
   more.forEach(function(id){ deckIds.push(id); var el = cardEl(CARDS[id]); feedEl.appendChild(el); fresh.push(el); });
   fitCards(fresh);
@@ -224,7 +298,12 @@ var io = new IntersectionObserver(function(entries){
       var id = en.target.dataset.id;
       currentId = id;
       var c = CARDS[id], ds = dayStats();
-      if(c && ds.seen.indexOf(id)===-1){ ds.seen.push(id); ds.seconds += c.read; persist(); }
+      /* nothing counts as seen while the welcome screens cover the feed —
+         finishing onboarding rebuilds the deck and re-fires the observer */
+      if(c && state.onboarded){
+        if(ds.seen.indexOf(id)===-1){ ds.seen.push(id); ds.seconds += c.read; persist(); }
+        markSeen(id);
+      }
       updateProgress();
     }
   });
@@ -236,8 +315,10 @@ feedEl.addEventListener('scroll', function(){
 }, { passive:true });
 
 function updateProgress(){
-  var p = pool().length || 1;
-  var pct = Math.min(100, Math.round(dayStats().seen.length / p * 100));
+  var p = pool();
+  var seenInPool = 0;
+  p.forEach(function(c){ if(seenSet[c.id]) seenInPool++; });
+  var pct = p.length ? Math.min(100, Math.round(seenInPool / p.length * 100)) : 0;
   $('#deckProgress').style.width = pct + '%';
 }
 

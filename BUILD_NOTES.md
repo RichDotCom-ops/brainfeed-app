@@ -92,5 +92,53 @@ rendered with), long cards simply overflowed onto it.
   `styles.css`, `app.js`, `sw.js`, `BUILD_NOTES.md` — must be re-uploaded
   the same way.
 
+## Expansion — 422-card bank + no-repeat feed memory (2026-12-23, later still)
+
+- **Content:** four extra bank files under `content/` (science+space,
+  history+psych, money+body, words+how) add 360 cards to the original 69.
+  A cross-file dedupe pass dropped 7 true duplicates (same nugget told
+  twice): `bod2-gage` (Phineas Gage — kept the Psychology telling,
+  `psy2-gage`), `sci2-brainmyth` (10%-of-brain myth — kept `psy2-tenpercent`),
+  `sci2-lung` and `sci2-nails` (body facts misplaced in Science — kept the
+  Body copies), `mon2-sunk` and `mon2-anchoring` (kept the Psychology
+  copies, which also own the matching quizzes), `his2-agc` (Apollo computer
+  — kept the Space telling, `spc2-apollo`). Fact↔quiz pairs on one subject
+  are deliberate (read it, later get quizzed — the original bank's pattern)
+  and were kept. **Final bank: 422 cards**, all ids unique.
+  `index.html` loads the four files between `cards.js` and `app.js`;
+  `app.js` merges `BF_CARDS` + `BF_CARDS_EXTRA` into one bank.
+- **No-repeat memory (Hassan's ask: never run out, never repeat):** a card
+  is marked seen when it becomes the active card (IntersectionObserver,
+  gated on onboarding being finished so the hero card isn't "seen" through
+  the welcome screens). The seen-set persists in localStorage
+  (`bf_seenCycleV1`: cycle number, ordered seen list, holdout). The deck
+  draws only unseen cards (still respecting topic toggles and the
+  quiz-every-~5 weave). When every enabled card has been seen, a new cycle
+  begins: the seen-set clears but the last 30 seen cards stay held out for
+  the first stretch of the new cycle, so nothing repeats back-to-back
+  across the boundary; the holdout releases early only if the unseen pool
+  runs too low to fill a batch. Cycle turnover is gated on the pool being
+  genuinely exhausted (not merely on an empty draw), so leaning on the end
+  of a saturated deck can't churn cycles and overwrite the holdout.
+  Likes/saves are independent state and survive cycle resets.
+- **Verified** (headless Chromium, 390×844, real Outfit TTFs served
+  in-test): smoke click-through 20/20 (onboarding, feed advance, like/save,
+  quiz right+wrong, topics toggle, Saved sheet, You stats, reload
+  persistence incl. the seen-cycle); fit check on the longest new cards of
+  every type (`spc2-bhphoto`, `how2-q-sprinkler` incl. answered state,
+  `wrd2-ultracrepidarian`, `mon2-franklin`, `psy2-hm`, + `psy-doorway`
+  regression) at 390×844 and 390×700 — zero overflow, meta row clear
+  everywhere (shots in `test-shots-v3/`, local-only). Uniqueness
+  simulation: 620 consecutive draws through the real deck logic — cycle 1
+  served all 422 cards with zero repeats, one reset, and the first 30
+  draws of cycle 2 contained none of cycle 1's last 30 (checked against
+  the app's own persisted holdout); zero console errors throughout.
+- `sw.js`: cache bumped `brainfeed-v2` → `brainfeed-v3`; the four content
+  files joined the precache list (fetch stays network-first).
+- Deploy note: re-upload via the browser web-UI route — changed `app.js`,
+  `index.html`, `sw.js`, `BUILD_NOTES.md`, plus the four NEW files under
+  `content/`.
+
 ## Decisions
 - 2026-12-23 (Hassan): Like/save counts in the prototype are local placeholder numbers. Decision: make them REAL with a server before launch — a small backend will count likes/saves across all users, and the app will read/write real totals. Do not launch with fake counts. (The heart's local taste-learning behavior stays regardless.)
+- 2026-12-23 (Hassan, supersedes the entry above): KEEP the seeded like/save counts. His call: people are drawn to posts that already show a lot of likes (social proof). The counts stay as they are in the product. If a server is built later, it can take over from the seeded numbers.
