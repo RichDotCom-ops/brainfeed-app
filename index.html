@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brainfeed — Scroll · Learn · Repeat</title>
+<meta name="description" content="The doomscroll that teaches you something. Facts, stories, quick checks and words — one full-screen card at a time.">
+<meta name="theme-color" content="#FBF7EF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Brainfeed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="assets.js"></script>
+<script>
+  /* Home-screen icon from the v2 icon art (data URI — repo push is text-only). */
+  (function(){ var l=document.createElement('link'); l.rel='apple-touch-icon';
+    l.href=window.BF_TOUCH_ICON||'icons/icon.svg'; document.head.appendChild(l); })();
+</script>
+</head>
+<body>
+<div class="app">
+
+  <!-- FEED -->
+  <section id="view-feed" class="view on">
+    <div class="progressline"><i id="deckProgress"></i></div>
+    <div class="feed-head">
+      <div class="wordmark-sm">Brainfeed<span class="dot">.</span></div>
+      <button class="topics-pill" id="mixPill" aria-label="Your topics mix">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        Your mix
+      </button>
+    </div>
+    <div class="feed" id="feed"></div>
+  </section>
+
+  <!-- TOPICS -->
+  <section id="view-topics" class="view">
+    <div class="scrollview">
+      <h1>Shape your feed</h1>
+      <p class="sub">Pick what fills your scroll. Changes apply to your feed right away.</p>
+      <div id="topicsList"></div>
+      <div class="mix-count" id="mixCount"></div>
+    </div>
+  </section>
+
+  <!-- SAVED -->
+  <section id="view-saved" class="view">
+    <div class="scrollview">
+      <h1>Saved</h1>
+      <p class="sub">Everything you bookmarked, ready to revisit.</p>
+      <div id="savedList"></div>
+    </div>
+  </section>
+
+  <!-- YOU -->
+  <section id="view-you" class="view">
+    <div class="scrollview">
+      <h1>Your brain today</h1>
+      <p class="sub" id="youSub">Every scroll counts.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="big" id="statCards">0</div><div class="lab">Cards learned</div></div>
+        <div class="stat"><div class="big" id="statMins">0<small> min</small></div><div class="lab">Time learning</div></div>
+        <div class="stat"><div class="big" id="statChecks">0</div><div class="lab">Checks passed</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>This week</h3><span id="weekTotal"></span></div>
+        <div class="chart" id="weekChart"></div>
+      </div>
+      <div class="section-cap">SETTINGS</div>
+      <button class="setrow" id="replayBtn">
+        <span>Replay welcome</span><span class="sp"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6A61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg>
+      </button>
+      <button class="setrow danger" id="resetBtn">
+        <span>Reset my data</span><span class="sp"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0563A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg>
+      </button>
+      <img class="you-art" id="youArt" alt="Brainfeed icon art">
+      <p class="sub" style="text-align:center; margin-top:10px;">Brainfeed · Scroll · Learn · Repeat</p>
+    </div>
+  </section>
+
+  <!-- TAB BAR -->
+  <nav class="tabbar">
+    <button class="tab on" data-view="feed">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="7" y="2.8" width="10" height="18.4" rx="5"/><path d="M12 7.2v3.4"/><path d="m9.9 15.4 2.1 2.1 2.1-2.1"/></svg>
+      <span>Feed</span><span class="tdot"></span>
+    </button>
+    <button class="tab" data-view="topics">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>
+      <span>Topics</span><span class="tdot"></span>
+    </button>
+    <button class="tab" data-view="saved">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6.8 4h10.4a.8.8 0 0 1 .8.8V20l-6-4.2L6 20V4.8a.8.8 0 0 1 .8-.8Z"/></svg>
+      <span>Saved</span><span class="tdot"></span>
+    </button>
+    <button class="tab" data-view="you">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4.5 20v-6"/><path d="M9.8 20V9.5"/><path d="M15.1 20v-9"/><path d="M20.4 20V5.5"/></svg>
+      <span>You</span><span class="tdot"></span>
+    </button>
+  </nav>
+
+  <!-- BOTTOM SHEET -->
+  <div class="sheet-wrap" id="sheetWrap">
+    <div class="sheet-bg" id="sheetBg"></div>
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="ob-wrap" id="obWrap">
+    <div class="ob-track" id="obTrack">
+      <div class="ob-page">
+        <h1>Doomscroll,<br>but make it<br>count.</h1>
+        <p class="sub">The feed that makes you smarter, not just later for everything.</p>
+        <div class="art"><img data-img="lounge" alt=""></div>
+        <div class="ob-foot">
+          <div class="dots"><i class="on"></i><i></i><i></i></div>
+          <button class="circle-arrow" data-obnext aria-label="Next">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="m13.5 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="ob-page">
+        <h1>Every scroll<br>teaches you<br>something.</h1>
+        <p class="sub">Facts, stories, quick checks and new words — one full-screen card at a time.</p>
+        <div class="art"><img data-img="books" alt=""></div>
+        <div class="ob-foot">
+          <div class="dots"><i></i><i class="on"></i><i></i></div>
+          <button class="circle-arrow" data-obnext aria-label="Next">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12h15"/><path d="m13.5 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="ob-page">
+        <h1>Watch your<br>brain grow<br>every day.</h1>
+        <p class="sub">See what you learned, save the good stuff, and keep the streak in your head — where it counts.</p>
+        <div class="art"><img data-img="trophy" alt=""></div>
+        <div class="ob-foot">
+          <div class="dots"><i></i><i></i><i class="on"></i></div>
+          <button class="btn-pill" id="obToTopics">Choose your topics</button>
+        </div>
+      </div>
+    </div>
+    <div class="ob-topics" id="obTopics">
+      <div class="scrollview">
+        <h1>Shape your feed</h1>
+        <p class="sub">Pick what fills your scroll. Change it any time.</p>
+        <div id="obTopicsList"></div>
+        <div class="mix-count" id="obMixCount"></div>
+      </div>
+      <div class="ob-topics-foot">
+        <button class="btn-pill" id="obStart">Start scrolling</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="cards.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
