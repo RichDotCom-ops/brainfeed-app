@@ -90,6 +90,16 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .fcard[data-fit="3"] .nugget{ font-size:15.5px; }
 .fcard[data-fit="3"] .quiz-answers{ margin-top:18px; gap:9px; }
 .fcard[data-fit="3"] .answer{ padding:13px 15px; }
+/* step 4 is quiz-only (set by fitCard when an answered quiz still overflows
+   at step 3 on a small screen): everything tightens, the status line yields */
+.fcard[data-fit="4"] .chip{ font-size:10px; padding:6px 11px; letter-spacing:1.2px; }
+.fcard[data-fit="4"] .quiz-q{ font-size:19px; margin-top:12px; }
+.fcard[data-fit="4"] .quiz-answers{ margin-top:14px; gap:8px; }
+.fcard[data-fit="4"] .answer{ padding:10px 13px; font-size:15px; line-height:1.28; }
+.fcard[data-fit="4"] .answer .letter{ width:25px; height:25px; font-size:12px; }
+.fcard[data-fit="4"] .answer .check{ width:24px; height:24px; }
+.fcard[data-fit="4"] .quiz-feedback{ margin-top:10px; padding:11px 13px; font-size:13.5px; line-height:1.42; }
+.fcard[data-fit="4"] .quiz-status{ display:none; }
 
 .card-meta{ flex:none; margin-top:auto; margin-right:80px; padding-top:12px;
   font-size:13px; font-weight:600; color:var(--ink); }
@@ -199,6 +209,8 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .ob-page .sub{ margin-top:13px; font-size:15px; line-height:1.45; color:var(--gray); font-weight:500; max-width:302px; }
 .ob-page .art{ flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
 .ob-page .art img{ width:min(352px,88vw); aspect-ratio:1; object-fit:contain; }
+/* the icon art ships on a white square; multiply blends it into the cream page */
+.ob-page .art img.blend{ mix-blend-mode:multiply; }
 .ob-foot{ display:flex; align-items:center; justify-content:space-between; padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px); }
 .dots{ display:flex; align-items:center; gap:7px; }
 .dots i{ width:8px; height:8px; border-radius:50%; background:#DDD5C3; display:block; transition:all .25s; }

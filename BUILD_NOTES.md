@@ -182,6 +182,74 @@ rendered with), long cards simply overflowed onto it.
 - Deploy note: re-upload via the browser web-UI route — changed
   `app.js`, `sw.js`, `BUILD_NOTES.md`.
 
+## Expansion 2 — 1,025-card bank, 5-page onboarding, store screenshots (2026-12-23, night)
+
+- **Content:** six wave-2 packs under `content/` (science+space, history+psych,
+  money+body, words+how, psych+body, how+space — 100 cards each) took the raw
+  bank to 1,022. A full-bank semantic dedupe (token-similarity sweep at three
+  thresholds + hook/question/story sweeps + subject review) dropped **39 true
+  same-nugget duplicates**, keeping the copy in its most natural topic:
+  the insulin-discovery story (kept Body `bod4-insulin`, dropped Science
+  `sci3-story-insulin`; the History $1-patent fact is a different nugget and
+  stayed), Little Albert (kept `psy3-albert`), the St. Martin stomach window
+  (kept `bod3-beaumont`), twins' fingerprints (kept `bod3-fingerprints`), the
+  1947 Harvard moth told three times (kept the How story `how3-s-bug`,
+  dropped both facts), and the psych-pack pile-ups — marshmallow test,
+  Mozart effect, change blindness (door study), curse of knowledge,
+  identifiable victim effect, scarcity, subliminal hoax, social loafing,
+  negativity bias, reciprocity, hedonic treadmill, impact bias, optimism
+  bias, duplicate organ-donation quiz — plus body-pack repeats (appendix,
+  kneecaps ×2 formats, reflex, left-handed, hair-shedding, calcium, ears,
+  balance, hyoid/blood/femur duplicate quizzes, metal-detector quiz) and
+  Science copies of Body facts (hum, retina flip, hair-after-death, body
+  glow, bacteria count, nail growth). Deliberately KEPT: every fact↔quiz
+  pair (the bank's read-then-quiz pattern), the two complementary
+  working-memory quizzes (Miller's 7±2 vs the modern 4), and the two
+  different-angle tears cards. Deduped bank: 983.
+- **Top-up:** `content/cards-topup.js` adds 42 fresh cards (subjects
+  keyword-checked against the whole bank, then re-swept — six first picks
+  that collided were swapped for verified-free subjects) incl. a new
+  Stanislav Petrov story. **Final bank: 1,025 cards** — 782 facts, 134
+  quizzes, 66 words, 43 stories; all ids unique.
+- **Onboarding 3 → 5 pages:** page 4 "Quizzes that make it stick."
+  (octopus art), page 5 "A smarter scroll, every day." (icon art, blended
+  into the cream via `mix-blend-mode:multiply` — the asset ships on white).
+  All pages now carry 5 dots; page 3's pill became a circle-arrow; the last
+  page holds the black "Start scrolling" pill into the topics step, as
+  before. Flow logic unchanged (`data-obnext` binding is generic).
+- **Two fit fixes found by the audit** (see below): `contentOverflow` now
+  skips `display:none` children — a hidden spot image reports a phantom
+  0,0 rect that, for cards above the scroll position, made fitCard see
+  thousands of px of fake overflow and clamp the card's text to shreds
+  (the octopus card lost all but one body line at 320×693). And quiz cards
+  gained a **fit step 4** (`styles.css`): tighter answers/feedback, status
+  line yields — an answered long-option quiz (new `how4-q-transformer`)
+  overflowed its zone by ~90px at 320×693 at step 3, hiding the feedback.
+- **Verified** (headless Chromium, real Outfit TTFs served in-test, 47px
+  safe-area inset simulated): smoke click-through **27/27** (now incl.
+  5-page onboarding with per-page dot checks); fit audit on the longest
+  new-pack cards of every type + doorway/Bitcoin/octopus regressions at
+  390×844, 390×700 and 320×693 — zero overflow, zero mid-line slices, meta
+  clear everywhere (shots in `test-shots-v4/`, local-only); uniqueness
+  simulation over **1,130 activations**: cycle 1 served all **1,025 cards
+  with zero repeats**, one reset, cycle 2 ran 105 unique draws, and the
+  first 30 of cycle 2 contained none of cycle 1's last 30 (holdout matched
+  the app's persisted state exactly). Zero console errors throughout.
+- **Store screenshots:** six renders at exactly **1290×2796** (430×932 @3x)
+  from the real app with real fonts in `store-shots/`: onboarding page 1,
+  octopus fact, sprinkler quiz answered correctly, Strasbourg story card,
+  Topics, You/progress (seeded with a believable week of stats). Each
+  visually inspected — no overflow, no clipped text.
+- `sw.js`: cache bumped `brainfeed-v4` → `brainfeed-v5`; all seven new
+  content files joined the precache list (fetch stays network-first).
+- Deploy note: re-upload via the browser web-UI route — changed `index.html`,
+  `app.js`, `styles.css`, `sw.js`, `BUILD_NOTES.md`, `content/cards-science-space.js`
+  (dedupe), `content/cards-psych-body-2.js` (dedupe),
+  `content/cards-science-space-2.js` (dedupe), `content/cards-history-psych-2.js`
+  (dedupe), `content/cards-how-space-2.js` (dedupe), plus the NEW files
+  `content/cards-money-body-2.js`, `content/cards-words-how-2.js`,
+  `content/cards-topup.js` and `store-shots/*.png` (6 screenshots).
+
 ## Decisions
 - 2026-12-23 (Hassan): Like/save counts in the prototype are local placeholder numbers. Decision: make them REAL with a server before launch — a small backend will count likes/saves across all users, and the app will read/write real totals. Do not launch with fake counts. (The heart's local taste-learning behavior stays regardless.)
 - 2026-12-23 (Hassan, supersedes the entry above): KEEP the seeded like/save counts. His call: people are drawn to posts that already show a lot of likes (social proof). The counts stay as they are in the product. If a server is built later, it can take over from the seeded numbers.

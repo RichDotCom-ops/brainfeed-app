@@ -251,6 +251,11 @@ function contentOverflow(inner){
   var ir = inner.getBoundingClientRect();
   var bottom = ir.top, kids = inner.children;
   for(var i = 0; i < kids.length; i++){
+    /* a display:none child (the spot art at fit step 3) reports a phantom
+       0,0 rect in viewport coordinates — for a card sitting above the
+       scroll position that 0 wins the max() and the card looks thousands
+       of px over, so it gets clamped to shreds for no reason. Skip them. */
+    if(getComputedStyle(kids[i]).display === 'none') continue;
     var r = kids[i].getBoundingClientRect();
     if(r.bottom > bottom) bottom = r.bottom;
   }
@@ -269,8 +274,12 @@ function fitCard(el){
   blocks.forEach(function(b){ b.classList.remove('clamp-block'); b.style.removeProperty('--clamp-lines'); });
   el.dataset.fit = '0';
   function over(){ return contentOverflow(inner) > -FIT_SLACK; }
+  /* quiz cards get a fourth, tighter step: in the answered state the
+     feedback block joins question + three answers, and long-option quizzes
+     from the big bank need the extra room at small phone sizes */
+  var cap = inner.querySelector('.quiz-answers') ? 4 : 3;
   var level = 0;
-  while(over() && level < 3){ level++; el.dataset.fit = String(level); }
+  while(over() && level < cap){ level++; el.dataset.fit = String(level); }
   for(var bi = 0; bi < blocks.length && over(); bi++){
     var block = blocks[bi];
     var cs = getComputedStyle(block);
