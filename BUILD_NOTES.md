@@ -139,6 +139,49 @@ rendered with), long cards simply overflowed onto it.
   `index.html`, `sw.js`, `BUILD_NOTES.md`, plus the four NEW files under
   `content/`.
 
+## Fix 2 — mid-line text slice on iPhone (2026-12-23, evening)
+
+- **Symptom (Hassan's screenshot):** the Bitcoin-pizza card
+  (`mon2-bitcoinpizza`) showed its body's last line sliced through the
+  glyphs right above the meta row — no fade, no ellipsis, headline still
+  at full size, so the previous fit had passed the card as "fitting".
+- **Root cause:** `fitCard`'s overflow test trusted
+  `inner.scrollHeight > inner.clientHeight + 1`. WebKit under-reports
+  `scrollHeight` for a column-flex, `overflow:hidden` zone with
+  `flex:none` children, so on iPhone the test said "fits" while the
+  rendered text ran ~10px past the zone (measured off Hassan's
+  screenshot: his viewport is 320×693 CSS px — a zoomed logical size —
+  where this card wraps to a 4-line hook + 9-line body and lands within
+  a few px of the edge). Chromium's `scrollHeight` matches the
+  rect-measured overflow exactly (466 vs 466.1px with the fit forcibly
+  reset), which is why every desktop test passed. Contributing: the old
+  test demanded zero slack (a >1px overflow) and the clamp line count
+  used `Math.round`, which could keep a partial line.
+- **Fix (`app.js` only):** the overflow test is now rect-based
+  (`getBoundingClientRect` of the zone's children vs the zone's bottom —
+  layout truth in both engines); "fits" requires **6px of slack**
+  (`FIT_SLACK`), never exact equality; the clamp line count is
+  **floored** from the exact line-height and the space actually
+  available above the zone bottom, then re-measured and stepped down a
+  whole line at a time until the block clears with slack — a clamp can
+  only cut strictly between lines. Refits now also run on
+  `document.fonts` `loadingdone` and once more 400ms after window
+  `load`, on top of the existing `fonts.ready` + resize refits, so a
+  late font swap always re-triggers a correct fit. Soft fade + ellipsis
+  on clamped blocks unchanged.
+- **Verified** (headless Chromium, real Outfit TTFs served in-test, 47px
+  safe-area inset simulated): the Bitcoin card + the 91 longest-quartile
+  fact/story/word cards (92 total) at 390×844, 390×760, 390×700 and
+  Hassan's 320×693 — **zero violations**: every card's last rendered
+  line (Range-rect measured, clamped blocks counted at their clamp line
+  count) fully inside the zone, content slack ≥ 6.78px everywhere, meta
+  row never touched; 32 of 92 cards clamp cleanly at 320×693 (ellipsis
+  + fade, cut between lines). Shots in `test-shots-fix2/` (local-only).
+  Smoke click-through re-run: 18/18, zero console errors.
+- `sw.js`: cache bumped `brainfeed-v3` → `brainfeed-v4`.
+- Deploy note: re-upload via the browser web-UI route — changed
+  `app.js`, `sw.js`, `BUILD_NOTES.md`.
+
 ## Decisions
 - 2026-12-23 (Hassan): Like/save counts in the prototype are local placeholder numbers. Decision: make them REAL with a server before launch — a small backend will count likes/saves across all users, and the app will read/write real totals. Do not launch with fake counts. (The heart's local taste-learning behavior stays regardless.)
 - 2026-12-23 (Hassan, supersedes the entry above): KEEP the seeded like/save counts. His call: people are drawn to posts that already show a lot of likes (social proof). The counts stay as they are in the product. If a server is built later, it can take over from the seeded numbers.

@@ -1,4 +1,4 @@
-const CACHE = 'brainfeed-v3';
+const CACHE = 'brainfeed-v4';
 const ASSETS = ['./', 'index.html', 'styles.css', 'cards.js', 'assets.js', 'app.js', 'manifest.webmanifest', 'icons/icon.svg',
   'content/cards-science-space.js', 'content/cards-history-psych.js', 'content/cards-money-body.js', 'content/cards-words-how.js'];
 self.addEventListener('install', e => {

@@ -235,7 +235,27 @@ function cardEl(c){
    A card's meta row sits in normal flow under a clipped content zone, so text
    can never print over it. fitCard shrinks the headline through size steps
    when the content still overflows, then — last resort — line-clamps the
-   longest text block (with a soft fade) until the card fits its zone. */
+   longest text block (with a soft fade) until the card fits its zone.
+
+   The overflow test is RECT-based (getBoundingClientRect of the zone's
+   children), never scrollHeight: WebKit under-reports scrollHeight for a
+   column-flex zone whose children are flex:none, so on iPhone the old test
+   passed cards whose text genuinely ran ~10px past the zone — and the
+   zone's overflow:hidden sliced the last line through the glyphs. Rects
+   are layout truth in both engines. "Fits" also demands FIT_SLACK px of
+   daylight under the content, never an exact-equality pass, and a clamp
+   may only cut BETWEEN lines: its line count is floored from the exact
+   line-height and the space actually available above the zone's bottom. */
+var FIT_SLACK = 6;
+function contentOverflow(inner){
+  var ir = inner.getBoundingClientRect();
+  var bottom = ir.top, kids = inner.children;
+  for(var i = 0; i < kids.length; i++){
+    var r = kids[i].getBoundingClientRect();
+    if(r.bottom > bottom) bottom = r.bottom;
+  }
+  return bottom - ir.bottom; /* > 0: lowest content edge is this far past the zone */
+}
 function clampables(inner){
   var sel = ['.nugget', '.word-meaning', '.quiz-feedback', '.word-example', '.quiz-q'];
   var out = [];
@@ -248,7 +268,7 @@ function fitCard(el){
   var blocks = clampables(inner);
   blocks.forEach(function(b){ b.classList.remove('clamp-block'); b.style.removeProperty('--clamp-lines'); });
   el.dataset.fit = '0';
-  function over(){ return inner.scrollHeight > inner.clientHeight + 1; }
+  function over(){ return contentOverflow(inner) > -FIT_SLACK; }
   var level = 0;
   while(over() && level < 3){ level++; el.dataset.fit = String(level); }
   for(var bi = 0; bi < blocks.length && over(); bi++){
@@ -256,9 +276,19 @@ function fitCard(el){
     var cs = getComputedStyle(block);
     var lh = parseFloat(cs.lineHeight);
     if(!(lh > 0)) lh = parseFloat(cs.fontSize) * 1.4;
-    var lines = Math.max(1, Math.round(block.scrollHeight / lh));
+    var ir = inner.getBoundingClientRect();
+    var br = block.getBoundingClientRect();
+    /* natural line count of the unclamped block (its height is an exact
+       multiple of the line-height, so round is safe here) */
+    var natural = Math.max(1, Math.round(br.height / lh));
+    /* whole lines that fit between the block's top and FIT_SLACK above the
+       zone's bottom — floored, so the clamp cuts strictly between lines */
+    var fittable = Math.floor(((ir.bottom - FIT_SLACK) - br.top) / lh);
+    var lines = Math.max(1, Math.min(natural, fittable));
     block.style.setProperty('--clamp-lines', String(lines));
     block.classList.add('clamp-block');
+    /* re-measure with rects after clamping; step down a whole line at a
+       time until the block's bottom clears the zone with slack to spare */
     while(over() && lines > 1){ lines--; block.style.setProperty('--clamp-lines', String(lines)); }
   }
 }
@@ -269,6 +299,11 @@ window.addEventListener('resize', function(){
   clearTimeout(fitTimer); fitTimer = setTimeout(refitAll, 120);
 });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
+if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitAll);
+/* a late font swap can land after fonts.ready resolved (slow network,
+   service-worker cache) — refit once more shortly after load so the fit
+   is always computed against the final rendered text */
+window.addEventListener('load', function(){ setTimeout(refitAll, 400); });
 
 function restoreQuiz(el, c){
   var st = state.quiz[c.id];
