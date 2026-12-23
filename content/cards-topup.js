@@ -38,7 +38,7 @@ window.BF_CARDS_EXTRA.push(
   source:'Planetary science', read:20, likes:9800, saves:2300 },
 { id:'top-spc-drake', type:'fact', topic:'space',
   hook:'One equation estimates how many alien civilisations exist.', hl:'alien civilisations',
-  body:'In 1961, astronomer Frank Drake wrote an equation multiplying seven factors — star formation, planets, life, intelligence — to estimate how many civilisations in our galaxy might be <strong>broadcasting right now</strong>. Depending on the guesses, the answer runs from almost none to millions.',
+  body:'Back in 1961, astronomer Frank Drake wrote down an equation — seven factors multiplied together: star formation, planets, life, intelligence — to estimate how many civilisations in our galaxy might be <strong>broadcasting right now</strong>. Depending on the guesses, the answer runs from almost none to millions.',
   source:'Astrobiology', read:22, likes:13500, saves:3100 },
 
 /* ================= HISTORY ================= */
@@ -95,7 +95,7 @@ window.BF_CARDS_EXTRA.push(
   source:'Physiology', read:20, likes:10700, saves:2500 },
 { id:'top-bod-dreams', type:'fact', topic:'body',
   hook:'Your grandparents\u2019 generation dreamed in black and white.', hl:'black and white',
-  body:'In studies from the 1940s, most people reported dreaming in black and white. By the 1960s — as colour television spread — reports flipped to colour. Later research found people raised on <strong>black-and-white TV</strong> still report monochrome dreams far more often. Our dreams render in the media we grew up with.',
+  body:'In studies from the 1940s, most people reported dreaming in black and white. By the 1960s — as colour television spread — reports flipped to colour. Later research found people raised on <strong>black-and-white TV</strong> still report monochrome dreams far more often. Turns out our dreams come in whatever format we grew up watching.',
   source:'Sleep research', read:22, likes:13300, saves:3100 },
 
 /* ================= PSYCHOLOGY ================= */
@@ -113,7 +113,7 @@ window.BF_CARDS_EXTRA.push(
   source:'Social psychology', read:22, likes:11800, saves:2700 },
 { id:'top-psy-linda', type:'fact', topic:'psych',
   hook:'Most people fail this two-line logic test.', hl:'logic test',
-  body:'Meet Linda: 31, outspoken, a philosophy graduate who campaigned for social justice. Which is more likely — (a) Linda is a bank teller, or (b) Linda is a bank teller <strong>and</strong> a feminist? Most people pick (b). It cannot be right: a narrower category can never be more probable than the wider one containing it. A good story beats the maths, every time.',
+  body:'Meet Linda: 31, outspoken, a philosophy graduate who campaigned for social justice. Which is more likely — (a) Linda is a bank teller, or (b) Linda is a bank teller <strong>and</strong> a feminist? Most people pick (b). It can’t be right, though: a narrower category can never be more probable than the wider one containing it. A good story beats the maths, every time.',
   source:'Judgment research', read:24, likes:17100, saves:4000 },
 
 /* ================= MONEY ================= */
@@ -131,7 +131,7 @@ window.BF_CARDS_EXTRA.push(
   source:'Market history', read:22, likes:11200, saves:2600 },
 { id:'top-mon-mississippi', type:'fact', topic:'money',
   hook:'A bubble in 1720 broke the entire French economy.', hl:'broke the entire French economy',
-  body:'Scotsman John Law convinced France to build its finances on paper money and shares in the Mississippi Company, which supposedly monopolised trade with Louisiana. Shares soared, Paris went mad for them — then the scheme collapsed in 1720, ruining thousands and setting French trust in banks back <strong>a century</strong>.',
+  body:'A Scotsman named John Law talked France into building its finances on paper money and shares in the Mississippi Company, which supposedly had a monopoly on trade with Louisiana. Shares soared, Paris went mad for them — then the scheme collapsed in 1720, ruining thousands and setting French trust in banks back <strong>a century</strong>.',
   source:'Financial history', read:22, likes:10400, saves:2400 },
 
 /* ================= WORDS ================= */
