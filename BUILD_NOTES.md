@@ -268,6 +268,58 @@ rendered with), long cards simply overflowed onto it.
 - Deploy note: re-upload via the browser web-UI route — changed `index.html`,
   `app.js`, `styles.css`, `sw.js`, `BUILD_NOTES.md`.
 
+## Custom animations (2026-12-23)
+
+Hassan asked for custom animations; the bar was native-iOS feel — smooth,
+subtle, never gimmicky, never slowing the scroll. Everything is
+transform/opacity only, no libraries, and a `prefers-reduced-motion` media
+query collapses all of it to instant (the one JS effect checks the same
+setting and skips itself).
+
+- **Card entrance:** when a card becomes the active card (the existing
+  IntersectionObserver at 55%), `.enter` is added and the inner wrapper's
+  children stagger up (chip → hook → body → extra, 50–170ms delays, 300ms
+  rises), then the meta row and right rail. Total ≈ 0.49s. The class
+  clears 0.72s after landing, and `fitCard` defers while it is present —
+  in-flight transforms would otherwise poison its rect measurements.
+  Scroll-snap and layout are untouched.
+- **Like:** the heart pops (the old code added `.pop` to the rail node
+  that `refreshRail` had just replaced, so it never actually showed —
+  now applied to the fresh rail), 6 tiny heart/dot particles burst out
+  and fade (JS-spawned spans, CSS custom-property trajectories,
+  self-removing), and the count ticks up with a scale pulse. Un-liking
+  stays calm: no burst.
+- **Save:** the bookmark does a quick rotateY flip/pop on the fresh rail;
+  rows on the Saved tab settle in with a per-row stagger
+  (`animation-delay` set inline in `renderSaved`).
+- **Quiz:** a correct answer pulses softly and its check mark draws
+  itself in (stroke-dashoffset); the wrong-answer shake is unchanged.
+- **Tabs:** panels crossfade with a slight 10px slide. **Sheets:** the
+  slide-up is now a spring (`cubic-bezier(.3,1.28,.4,1)` overshoot) with
+  a backdrop fade, and closing plays it in reverse via a `.closing`
+  class before the wrap hides. **Progress hairline:** width transition
+  lengthened (.35s → .45s). **Onboarding:** each page staggers in as it
+  becomes current (a second IntersectionObserver), and the mascot art
+  (lounge + icon pages) gets a ±4px, 5.5s idle float. **Press states:**
+  tabs, pills, chips, rows and answers settle to 93–98% scale on
+  `:active`. **Topic mix change:** the rebuilt feed fades in via a
+  one-shot `.fresh` class instead of popping.
+- **Verified** (headless Chromium, real Outfit TTFs served in-test, 47px
+  safe-area inset simulated): smoke click-through **64/64** (the prior
+  37 plus entrance class, burst spawn/cleanup, count tick, save flip,
+  sheet reverse-close, mix fade, one-card-per-flick snap checks) with
+  zero console errors; fit audit over the **full 1,025-card deck** at
+  390×844, 390×700 and 320×693 — zero overflow violations (worst card
+  still ≥6.5px clear), meta row clear everywhere, answered-state
+  worst-case quizzes (skeleton, gloves, sprinkler) fitting at steps
+  4–5; reduced-motion checks 6/6 (animations collapsed, burst skipped,
+  likes still work). Mid-animation screenshots in `test-shots-anim/`
+  (local-only): entrance mid-rise, like burst, quiz correct pulse,
+  sheet opening.
+- `sw.js`: cache bumped `brainfeed-v7` → `brainfeed-v8`.
+- Deploy note: re-upload via the browser web-UI route — changed
+  `app.js`, `styles.css`, `sw.js`, `BUILD_NOTES.md`.
+
 ## Decisions
 - 2026-12-23 (Hassan): Like/save counts in the prototype are local placeholder numbers. Decision: make them REAL with a server before launch — a small backend will count likes/saves across all users, and the app will read/write real totals. Do not launch with fake counts. (The heart's local taste-learning behavior stays regardless.)
 - 2026-12-23 (Hassan, supersedes the entry above): KEEP the seeded like/save counts. His call: people are drawn to posts that already show a lot of likes (social proof). The counts stay as they are in the product. If a server is built later, it can take over from the seeded numbers.

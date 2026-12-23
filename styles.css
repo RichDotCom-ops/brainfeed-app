@@ -16,7 +16,8 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 
 /* ---------- views & tab bar ---------- */
 .view{ position:absolute; inset:0; display:none; }
-.view.on{ display:block; }
+.view.on{ display:block; animation:viewIn .22s ease; }
+@keyframes viewIn{ from{ opacity:0; transform:translateX(10px); } to{ opacity:1; transform:translateX(0); } }
 .scrollview{ position:absolute; inset:0; overflow-y:auto; padding:calc(env(safe-area-inset-top,0px) + 26px) 24px calc(var(--tabh) + 22px); -webkit-overflow-scrolling:touch; }
 .scrollview h1{ font-size:28px; font-weight:800; letter-spacing:-.5px; }
 .scrollview .sub{ margin-top:6px; font-size:13.5px; font-weight:500; color:var(--gray); line-height:1.45; }
@@ -30,9 +31,16 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .tab .tdot{ width:5px; height:5px; border-radius:50%; background:var(--amber); margin-top:1px; visibility:hidden; }
 .tab.on .tdot{ visibility:visible; }
 
+/* press states: a subtle settle under the finger, native-style */
+.tab,.topics-pill,.btn-pill,.circle-arrow,.topic,.saved-item,.setrow,.read-story{ transition:transform .13s ease; }
+.tab:active{ transform:scale(.93); }
+.topics-pill:active,.circle-arrow:active{ transform:scale(.94); }
+.btn-pill:active{ transform:scale(.97); }
+.topic:active,.saved-item:active,.setrow:active,.read-story:active{ transform:scale(.98); }
+
 /* ---------- feed ---------- */
 .progressline{ position:absolute; top:0; left:0; right:0; height:3.5px; background:rgba(17,17,17,.08); z-index:35; }
-.progressline i{ display:block; height:100%; background:var(--amber); border-radius:0 3px 3px 0; width:0; transition:width .35s ease; }
+.progressline i{ display:block; height:100%; background:var(--amber); border-radius:0 3px 3px 0; width:0; transition:width .45s ease; }
 .feed-head{ position:absolute; top:calc(env(safe-area-inset-top,0px) + 16px); left:24px; right:24px; z-index:25;
   display:flex; align-items:center; justify-content:space-between; pointer-events:none; }
 .wordmark-sm{ font-size:19px; font-weight:800; letter-spacing:-.3px; }
@@ -52,6 +60,21 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .fcard-inner{ flex:1 1 auto; min-height:0; overflow:hidden; margin-right:64px; /* room for the rail */
   display:flex; flex-direction:column; position:relative; }
 .fcard-inner > *{ flex:none; }
+/* card entrance: when a card lands, the IntersectionObserver adds .enter and
+   its content staggers up in short rises — transform/opacity only, on the
+   inner wrapper's children, so scroll-snap and fitCard's layout math are
+   untouched. The class clears ~0.7s after landing (see app.js). */
+@keyframes riseIn{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:translateY(0); } }
+.fcard.enter .fcard-inner > *{ animation:riseIn .3s cubic-bezier(.22,.8,.3,1) both; }
+.fcard.enter .fcard-inner > *:nth-child(2){ animation-delay:.05s; }
+.fcard.enter .fcard-inner > *:nth-child(3){ animation-delay:.1s; }
+.fcard.enter .fcard-inner > *:nth-child(4){ animation-delay:.14s; }
+.fcard.enter .fcard-inner > *:nth-child(n+5){ animation-delay:.17s; }
+.fcard.enter .card-meta{ animation:riseIn .3s cubic-bezier(.22,.8,.3,1) .15s both; }
+.fcard.enter .rail{ animation:riseIn .3s cubic-bezier(.22,.8,.3,1) .19s both; }
+/* topic mix change: the rebuilt feed fades in fresh instead of popping */
+@keyframes feedFresh{ from{ opacity:.15; } to{ opacity:1; } }
+.feed.fresh{ animation:feedFresh .35s ease; }
 /* last-resort text clamp (set by fitCard): line-clamp + soft bottom fade */
 .clamp-block{ display:-webkit-box !important; -webkit-box-orient:vertical; overflow:hidden;
   -webkit-line-clamp:var(--clamp-lines, 4);
@@ -131,12 +154,26 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .ract.saved .rcount{ color:#B97A0E; }
 @keyframes pop{ 0%{transform:scale(1)} 40%{transform:scale(1.28)} 100%{transform:scale(1)} }
 .ract.pop .rbtn{ animation:pop .3s ease; }
+.ract{ position:relative; }
+.ract .rcount{ display:inline-block; }
+@keyframes tickUp{ 0%{ transform:scale(1); } 40%{ transform:scale(1.45); } 100%{ transform:scale(1); } }
+.ract .rcount.tick{ animation:tickUp .32s ease; }
+@keyframes saveFlip{ 0%{ transform:rotateY(0deg) scale(1); } 45%{ transform:rotateY(100deg) scale(1.1); } 100%{ transform:rotateY(0deg) scale(1); } }
+.ract.savepop .rbtn{ animation:saveFlip .42s ease; }
+/* like-burst particles: spawned by JS on a fresh like, removed as they land */
+.particle{ position:absolute; left:50%; top:26px; width:8px; height:8px; margin:-4px 0 0 -4px;
+  border-radius:50%; pointer-events:none; z-index:8;
+  animation:burst .55s cubic-bezier(.17,.67,.35,1) both; }
+.particle.pheart{ width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:0; line-height:0; }
+@keyframes burst{ 0%{ transform:translate(0,0) scale(.5); opacity:1; } 70%{ opacity:1; }
+  100%{ transform:translate(var(--bx,0px),var(--by,-34px)) scale(1); opacity:0; } }
 
 /* quiz */
 .quiz-q{ margin-top:20px; font-size:29px; font-weight:800; line-height:1.18; letter-spacing:-.5px; }
 .quiz-answers{ margin-top:24px; display:flex; flex-direction:column; gap:11px; }
 .answer{ display:flex; align-items:center; gap:13px; background:#fff; border:1.5px solid var(--line);
-  border-radius:18px; padding:16px 17px; font-size:16.5px; font-weight:600; text-align:left; width:100%; transition:opacity .2s; }
+  border-radius:18px; padding:16px 17px; font-size:16.5px; font-weight:600; text-align:left; width:100%; transition:opacity .2s, transform .13s ease; }
+.answer:active{ transform:scale(.98); }
 .answer .letter{ width:29px; height:29px; border-radius:50%; background:var(--cream); border:1.5px solid var(--line);
   display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex:none; }
 .answer.dim{ opacity:.45; }
@@ -144,6 +181,11 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .answer.correct .letter{ background:var(--amber); border-color:var(--amber); color:var(--ink); }
 .answer .check{ margin-left:auto; width:27px; height:27px; border-radius:50%; background:#fff;
   display:flex; align-items:center; justify-content:center; flex:none; }
+/* correct answer: a soft pulse, and the check mark draws itself in */
+@keyframes correctPulse{ 0%{ transform:scale(1); } 35%{ transform:scale(1.03); } 100%{ transform:scale(1); } }
+.answer.correct{ animation:correctPulse .45s ease; }
+.answer.correct .check svg path{ stroke-dasharray:22; stroke-dashoffset:22; animation:drawCheck .35s ease .12s forwards; }
+@keyframes drawCheck{ to{ stroke-dashoffset:0; } }
 .answer.wrong{ border-color:var(--coral); color:var(--coral); }
 .answer.wrong .letter{ border-color:var(--coral); color:var(--coral); }
 @keyframes shake{ 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
@@ -180,7 +222,8 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 /* ---------- saved & you ---------- */
 .section-cap{ margin-top:22px; font-size:12px; font-weight:700; letter-spacing:1.4px; color:var(--gray); }
 .saved-item{ display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line);
-  border-radius:18px; padding:12px 15px; margin-top:9px; width:100%; text-align:left; }
+  border-radius:18px; padding:12px 15px; margin-top:9px; width:100%; text-align:left;
+  animation:riseIn .32s cubic-bezier(.22,.8,.3,1) both; /* delay set inline per row in renderSaved */ }
 .saved-item .sic{ width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex:none; }
 .saved-item h4{ font-size:14.5px; font-weight:700; line-height:1.3; letter-spacing:-.1px; }
 .saved-item p{ font-size:12px; font-weight:500; color:var(--gray); margin-top:2px; }
@@ -222,6 +265,14 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .ob-page .art img{ width:min(352px,88vw); aspect-ratio:1; object-fit:contain; }
 /* the icon art ships on a white square; multiply blends it into the cream page */
 .ob-page .art img.blend{ mix-blend-mode:multiply; }
+/* page-change stagger (the observer adds .active to the current page) and a
+   barely-there idle float on the pages whose art carries the mascot */
+.ob-page.active h1{ animation:riseIn .38s cubic-bezier(.22,.8,.3,1) both; }
+.ob-page.active .sub{ animation:riseIn .38s cubic-bezier(.22,.8,.3,1) .06s both; }
+.ob-page.active .art{ animation:riseIn .42s cubic-bezier(.22,.8,.3,1) .12s both; }
+.ob-page.active .ob-foot{ animation:riseIn .38s cubic-bezier(.22,.8,.3,1) .18s both; }
+@keyframes floaty{ 0%,100%{ transform:translateY(-3px); } 50%{ transform:translateY(4px); } }
+.ob-page .art img[data-img="lounge"], .ob-page .art img[data-img="icon"]{ animation:floaty 5.5s ease-in-out infinite; }
 .ob-foot{ display:flex; align-items:center; justify-content:space-between; padding-bottom:calc(env(safe-area-inset-bottom,0px) + 34px); }
 .dots{ display:flex; align-items:center; gap:7px; }
 .dots i{ width:8px; height:8px; border-radius:50%; background:#DDD5C3; display:block; transition:all .25s; }
@@ -243,8 +294,16 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .sheet-bg{ position:absolute; inset:0; background:rgba(17,17,17,.42); }
 .sheet{ position:absolute; left:0; right:0; bottom:0; max-height:84%; overflow-y:auto; background:var(--cream);
   border-radius:26px 26px 0 0; padding:12px 24px calc(env(safe-area-inset-bottom,0px) + 30px);
-  animation:up .32s cubic-bezier(.32,.9,.35,1); -webkit-overflow-scrolling:touch; }
-@keyframes up{ from{ transform:translateY(46px); opacity:.4; } to{ transform:none; opacity:1; } }
+  -webkit-overflow-scrolling:touch; }
+/* spring-like slide-up with a subtle overshoot; closing runs it in reverse */
+.sheet-wrap.on .sheet{ animation:sheetIn .38s cubic-bezier(.3,1.28,.4,1) both; }
+.sheet-wrap.on .sheet-bg{ animation:fadeIn .25s ease both; }
+.sheet-wrap.closing .sheet{ animation:sheetOut .22s ease-in both; }
+.sheet-wrap.closing .sheet-bg{ animation:fadeOut .22s ease both; }
+@keyframes sheetIn{ from{ transform:translateY(64px); opacity:.35; } to{ transform:translateY(0); opacity:1; } }
+@keyframes sheetOut{ from{ transform:translateY(0); opacity:1; } to{ transform:translateY(64px); opacity:.15; } }
+@keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes fadeOut{ from{ opacity:1; } to{ opacity:0; } }
 .sheet .grab{ width:40px; height:5px; border-radius:3px; background:#DDD5C3; margin:2px auto 18px; }
 .sheet h2{ font-size:26px; font-weight:800; line-height:1.2; letter-spacing:-.5px; }
 .sheet .story-body{ margin-top:14px; font-size:16px; line-height:1.62; font-weight:500; color:#2B2925; white-space:pre-line; }
@@ -255,3 +314,9 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
   background:var(--ink); color:#fff; font-size:13.5px; font-weight:600; padding:11px 19px; border-radius:999px;
   opacity:0; pointer-events:none; transition:all .25s ease; z-index:70; white-space:nowrap; box-shadow:0 10px 24px rgba(17,17,17,.25); }
 .toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* reduced motion: every decorative animation collapses to instant */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration:.01ms !important; animation-delay:0s !important;
+    animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}

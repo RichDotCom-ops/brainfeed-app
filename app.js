@@ -92,6 +92,9 @@ function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random
 var toastTimer=null;
 function toast(msg){ var t=$('#toast'); t.textContent=msg; t.classList.add('on');
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('on'); },1900); }
+/* decorative JS effects (the like burst) check this; CSS animations are
+   collapsed by the matching media query in styles.css */
+var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 var ICON = {
   heart:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.3 4.8 13a4.9 4.9 0 0 1 0-6.9 5 5 0 0 1 7 0l.2.2.2-.2a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 6.9Z"/></svg>',
@@ -268,6 +271,14 @@ function clampables(inner){
   return out;
 }
 function fitCard(el){
+  /* while the entrance animation is in flight, the card's children carry
+     transforms that would poison the rect measurements below — defer
+     until it settles (the .enter class clears ~0.7s after landing) */
+  if(el.classList && el.classList.contains('enter')){
+    clearTimeout(el._fitDeferred);
+    el._fitDeferred = setTimeout(function(){ fitCard(el); }, 560);
+    return;
+  }
   var inner = el.querySelector('.fcard-inner');
   if(!inner || !inner.clientHeight) return; /* not laid out yet — the post-insert pass handles it */
   var blocks = clampables(inner);
@@ -350,6 +361,15 @@ var io = new IntersectionObserver(function(entries){
         markSeen(id);
       }
       updateProgress();
+      /* entrance: the landed card's content staggers in (transform/opacity
+         only — layout and snap are untouched). The class clears shortly
+         after the animation ends so fitCard never measures mid-flight. */
+      en.target.classList.add('enter');
+      clearTimeout(en.target._enterT);
+      en.target._enterT = setTimeout(function(){ en.target.classList.remove('enter'); }, 720);
+    } else {
+      en.target.classList.remove('enter');
+      clearTimeout(en.target._enterT);
     }
   });
 }, { root: feedEl, threshold:[0.55] });
@@ -375,12 +395,26 @@ document.addEventListener('click', function(e){
     if(act.dataset.act==='like'){
       state.likes[id] = !state.likes[id]; if(!state.likes[id]) delete state.likes[id];
       persist(); refreshRail(id);
-      if(state.likes[id]){ act.classList.add('pop'); setTimeout(function(){ act.classList.remove('pop'); },320); }
+      if(state.likes[id]){
+        /* pop + particle burst + count tick, applied to the NEW rail —
+           refreshRail just replaced the old one, so re-query it */
+        var nr = $('.fcard[data-id="'+id+'"] .ract.like');
+        if(nr){
+          nr.classList.add('pop');
+          var cnt = $('.rcount', nr); if(cnt) cnt.classList.add('tick');
+          likeBurst(nr);
+          setTimeout(function(){ nr.classList.remove('pop'); if(cnt) cnt.classList.remove('tick'); }, 680);
+        }
+      }
     } else if(act.dataset.act==='save'){
       var i = state.saves.indexOf(id);
       if(i>-1){ state.saves.splice(i,1); toast('Removed from Saved'); }
       else { state.saves.unshift(id); toast('Saved for later'); }
       persist(); refreshRail(id);
+      if(i===-1){
+        var sr = $('.fcard[data-id="'+id+'"] .ract.save');
+        if(sr){ sr.classList.add('savepop'); setTimeout(function(){ sr.classList.remove('savepop'); }, 480); }
+      }
     } else if(act.dataset.act==='share'){
       shareCard(c);
     }
@@ -396,6 +430,29 @@ function refreshRail(id){
     var tmp = document.createElement('div'); tmp.innerHTML = railHTML(CARDS[id]);
     r.replaceWith(tmp.firstChild);
   });
+}
+/* a fresh like celebrates: ~6 tiny hearts and dots fly out of the heart
+   button and fade. Transform/opacity only; the particles remove
+   themselves; skipped entirely for reduced motion. Un-liking stays calm. */
+function likeBurst(ract){
+  if(REDUCED || !ract) return;
+  var colors = ['#F0563A','#F2A93B','#2B50E0'];
+  for(var i=0;i<6;i++){
+    var p = document.createElement('span');
+    if(i%2===0){
+      p.className = 'particle pheart';
+      p.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="#F0563A"><path d="M12 20.3 4.8 13a4.9 4.9 0 0 1 0-6.9 5 5 0 0 1 7 0l.2.2.2-.2a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 6.9Z"/></svg>';
+    } else {
+      p.className = 'particle';
+      p.style.background = colors[i%3];
+    }
+    var ang = (-90 + (Math.random()*120 - 60)) * Math.PI/180;
+    var dist = 30 + Math.random()*24;
+    p.style.setProperty('--bx', (Math.cos(ang)*dist).toFixed(1)+'px');
+    p.style.setProperty('--by', (Math.sin(ang)*dist).toFixed(1)+'px');
+    ract.appendChild(p);
+    (function(el){ setTimeout(function(){ el.remove(); }, 620); })(p);
+  }
 }
 function shareCard(c){
   var text = (c.type==='quiz' ? c.question : c.type==='word' ? c.hook : c.hook) + ' — via Brainfeed';
@@ -428,8 +485,18 @@ function answerQuiz(btn){
 
 /* ---------------- sheet ---------------- */
 var sheetWrap = $('#sheetWrap'), sheet = $('#sheet');
-function openSheet(html){ sheet.innerHTML = '<div class="grab"></div>' + html; sheetWrap.classList.add('on'); sheet.scrollTop=0; }
-function closeSheet(){ sheetWrap.classList.remove('on'); }
+var sheetCloseTimer = null;
+function openSheet(html){
+  clearTimeout(sheetCloseTimer); sheetWrap.classList.remove('closing');
+  sheet.innerHTML = '<div class="grab"></div>' + html; sheetWrap.classList.add('on'); sheet.scrollTop=0;
+}
+function closeSheet(){
+  if(!sheetWrap.classList.contains('on') || sheetWrap.classList.contains('closing')) return;
+  /* closing plays the slide-up in reverse before the wrap hides */
+  sheetWrap.classList.add('closing');
+  clearTimeout(sheetCloseTimer);
+  sheetCloseTimer = setTimeout(function(){ sheetWrap.classList.remove('on'); sheetWrap.classList.remove('closing'); }, 235);
+}
 $('#sheetBg').addEventListener('click', closeSheet);
 function openStory(c){
   openSheet(chipHTML(c) + '<h2 style="margin-top:14px;">'+hookHTML(c)+'</h2>'
@@ -485,6 +552,9 @@ document.addEventListener('click', function(e){
   if(state.topics[id] && onCount<=1){ toast('Keep at least one topic on'); return; }
   state.topics[id] = !state.topics[id];
   persist(); renderTopics(); rebuildDeck();
+  /* the rebuilt mix fades in fresh instead of popping */
+  feedEl.classList.remove('fresh'); void feedEl.offsetWidth; feedEl.classList.add('fresh');
+  setTimeout(function(){ feedEl.classList.remove('fresh'); }, 420);
 });
 
 /* ---------------- saved ---------------- */
@@ -496,10 +566,10 @@ function renderSaved(){
     return;
   }
   list.innerHTML = '<div class="section-cap" style="margin-top:14px;">SAVED FOR LATER · '+state.saves.length+'</div>'
-    + state.saves.map(function(id){
+    + state.saves.map(function(id, idx){
         var c = CARDS[id]; if(!c) return '';
         var title = c.type==='quiz' ? c.question : c.type==='word' ? c.hook : c.hook;
-        return '<button class="saved-item" data-saved="'+id+'">'
+        return '<button class="saved-item" style="animation-delay:'+Math.min(idx*45,300)+'ms" data-saved="'+id+'">'
           + '<span class="sic" style="'+WELLS[c.topic]+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="'+({science:'#2B50E0',space:'#B97A0E',history:'#F0563A',body:'#2B50E0',psych:'#D9940D',money:'#111111',words:'#F0563A',how:'#D9940D'})[c.topic]+'"><path d="M6.5 3.8h11a.6.6 0 0 1 .6.6v15.4a.5.5 0 0 1-.8.4L12 15.6l-5.3 4.6a.5.5 0 0 1-.8-.4V4.4a.6.6 0 0 1 .6-.6Z"/></svg></span>'
           + '<span><h4>'+title+'</h4><p>'+TOPIC_NAME[c.topic]+(c.type==='story'?' · Story':'')+' · '+readLabel(c.read)+'</p></span></button>';
       }).join('');
@@ -569,6 +639,13 @@ function showOnboarding(){
   renderTopics();
 }
 function hideOnboarding(){ obWrap.classList.remove('on'); }
+/* each onboarding page staggers its content in as it becomes current */
+var obIO = new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    en.target.classList.toggle('active', en.isIntersecting && en.intersectionRatio>=0.6);
+  });
+}, { root: obTrack, threshold:[0.6] });
+$$('.ob-page').forEach(function(p){ obIO.observe(p); });
 $$('[data-obnext]').forEach(function(b){
   b.addEventListener('click', function(){
     obTrack.scrollBy({ left: obTrack.clientWidth, behavior:'smooth' });
