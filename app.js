@@ -98,6 +98,9 @@ var ICON = {
   bookmark:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.9" stroke-linejoin="round"><path d="M6.8 4h10.4a.8.8 0 0 1 .8.8V20l-6-4.2L6 20V4.8a.8.8 0 0 1 .8-.8Z"/></svg>',
   share:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5"/><path d="m7 7.5 5-5 5 5"/><path d="M5 13.5v6A1.5 1.5 0 0 0 6.5 21h11A1.5 1.5 0 0 0 19 19.5v-6"/></svg>',
   check:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.8 12.4 4.6 4.6L19.2 7"/></svg>',
+  play:'<svg class="ic-play" width="21" height="21" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M8.6 5.4v13.2c0 .9 1 1.5 1.8 1L19.9 13a1.2 1.2 0 0 0 0-2L10.4 4.4c-.8-.5-1.8.1-1.8 1Z"/></svg>',
+  playSm:'<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 5.4v13.2c0 .9 1 1.5 1.8 1L19.9 13a1.2 1.2 0 0 0 0-2L10.4 4.4c-.8-.5-1.8.1-1.8 1Z"/></svg>',
+  stopSm:'<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/></svg>',
   book:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-1.8-1.6-4-2.2-7-2.2v14c3 0 5.2.6 7 2.2 1.8-1.6 4-2.2 7-2.2v-14c-3 0-5.2.6-7 2.2Z"/><path d="M12 6v14"/></svg>'
 };
 
@@ -157,6 +160,7 @@ function buildBatch(size){
   return batch;
 }
 function rebuildDeck(){
+  stopSpeech();
   deckIds = [];
   deckIds = buildBatch(26);
   /* the octopus hero card opens the feed while it is still unseen,
@@ -206,6 +210,18 @@ function metaHTML(c){
   return '<div class="card-meta"><span class="cm-topic">'+title+'</span>'
     + '<span class="cm-sub">'+c.source+' · '+readLabel(c.read)+'</span></div>';
 }
+/* center play button row (narration) — in flow above the meta row; the
+   speech module that drives it lives further down, past the sheet code */
+function listenRowHTML(c){
+  if(!SPEECH_OK) return '';
+  return '<div class="listen-row"><button class="listen-btn" data-listen="'+c.id+'" aria-label="Listen to this card">'
+    + ICON.play + '<span class="eq"><i></i><i></i><i></i></span></button>'
+    + '<span class="listen-lab">Listen</span></div>';
+}
+function sheetListenHTML(c){
+  if(!SPEECH_OK) return '';
+  return '<button class="sheet-listen" data-listen-sheet="'+c.id+'">'+ICON.playSm+'<span>Listen</span></button>';
+}
 function cardEl(c){
   var el = document.createElement('article');
   el.className='fcard'; el.dataset.id=c.id;
@@ -226,7 +242,7 @@ function cardEl(c){
     inner += '<p class="nugget">'+c.body+'</p>';
     if(c.type==='story') inner += '<button class="read-story" data-story="'+c.id+'">'+ICON.book+' Read the story</button>';
   }
-  inner += '</div>' + metaHTML(c) + railHTML(c);
+  inner += '</div>' + listenRowHTML(c) + metaHTML(c) + railHTML(c);
   el.innerHTML = inner;
   if(c.type==='quiz') restoreQuiz(el, c);
   return el;
@@ -274,10 +290,11 @@ function fitCard(el){
   blocks.forEach(function(b){ b.classList.remove('clamp-block'); b.style.removeProperty('--clamp-lines'); });
   el.dataset.fit = '0';
   function over(){ return contentOverflow(inner) > -FIT_SLACK; }
-  /* quiz cards get a fourth, tighter step: in the answered state the
+  /* quiz cards get extra, tighter steps: in the answered state the
      feedback block joins question + three answers, and long-option quizzes
-     from the big bank need the extra room at small phone sizes */
-  var cap = inner.querySelector('.quiz-answers') ? 4 : 3;
+     from the big bank need the extra room at small phone sizes — step 5
+     exists because the listen row took ~78px of zone height back */
+  var cap = inner.querySelector('.quiz-answers') ? 5 : 3;
   var level = 0;
   while(over() && level < cap){ level++; el.dataset.fit = String(level); }
   for(var bi = 0; bi < blocks.length && over(); bi++){
@@ -340,7 +357,13 @@ var io = new IntersectionObserver(function(entries){
   entries.forEach(function(en){
     if(en.isIntersecting && en.intersectionRatio>=0.55){
       var id = en.target.dataset.id;
-      currentId = id;
+      if(id !== currentId){
+        /* a new card landed: whatever was narrating stops, and if
+           auto-listen is on the new card reads itself once it settles */
+        stopSpeech();
+        currentId = id;
+        scheduleAutoplay();
+      }
       var c = CARDS[id], ds = dayStats();
       /* nothing counts as seen while the welcome screens cover the feed —
          finishing onboarding rebuilds the deck and re-fires the observer */
@@ -368,6 +391,10 @@ function updateProgress(){
 
 /* rail + card actions (event delegation) */
 document.addEventListener('click', function(e){
+  var listenBtn = e.target.closest('[data-listen]');
+  if(listenBtn){ toggleCardSpeech(listenBtn.dataset.listen); return; }
+  var sheetListenBtn = e.target.closest('[data-listen-sheet]');
+  if(sheetListenBtn){ toggleSheetSpeech(sheetListenBtn.dataset.listenSheet); return; }
   var act = e.target.closest('[data-act]');
   if(act){
     var id = act.dataset.id, c = CARDS[id];
@@ -427,12 +454,15 @@ function answerQuiz(btn){
 
 /* ---------------- sheet ---------------- */
 var sheetWrap = $('#sheetWrap'), sheet = $('#sheet');
-function openSheet(html){ sheet.innerHTML = '<div class="grab"></div>' + html; sheetWrap.classList.add('on'); sheet.scrollTop=0; }
-function closeSheet(){ sheetWrap.classList.remove('on'); }
+var sheetCardId = null;
+function openSheet(html){ stopSpeech(); sheet.innerHTML = '<div class="grab"></div>' + html; sheetWrap.classList.add('on'); sheet.scrollTop=0; }
+function closeSheet(){ stopSpeech(); sheetCardId = null; sheetWrap.classList.remove('on'); }
 $('#sheetBg').addEventListener('click', closeSheet);
 function openStory(c){
+  sheetCardId = c.id;
   openSheet(chipHTML(c) + '<h2 style="margin-top:14px;">'+hookHTML(c)+'</h2>'
     + '<div class="sheet-meta">'+c.source+' · '+readLabel(c.read)+'</div>'
+    + sheetListenHTML(c)
     + '<div class="story-body">'+c.story+'</div>');
 }
 function openSavedCard(c){
@@ -452,13 +482,235 @@ function openSavedCard(c){
     if(c.type==='story') html += '<div class="story-body">'+c.story+'</div>';
   }
   html += '<div class="sheet-meta">'+c.source+' · '+readLabel(c.read)+'</div>'
+    + sheetListenHTML(c)
     + '<button class="read-story" id="sheetUnsave" style="margin-top:18px;">Remove from Saved</button>';
+  sheetCardId = c.id;
   openSheet(html);
   $('#sheetUnsave').addEventListener('click', function(){
     var i = state.saves.indexOf(c.id); if(i>-1) state.saves.splice(i,1);
     persist(); refreshRail(c.id); renderSaved(); closeSheet(); toast('Removed from Saved');
   });
 }
+
+/* ---------------- listen — card narration (Web Speech API) ----------------
+   Narration is the phone's own speech synthesis: no server, no recordings,
+   nothing leaves the device. The best installed English voice is picked
+   programmatically (enhanced/premium Siri voices first, then Google US
+   English, then the default), and rate/pitch are tuned slightly per topic
+   so Space sounds a touch slower and deeper than Words without ever
+   turning cartoonish. Long text is chunked at sentence boundaries —
+   Safari silently truncates single long utterances. */
+var SPEECH_OK = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+if(!SPEECH_OK) document.body.classList.add('no-speech');
+
+var VOICE_TUNE = {
+  science:{ rate:1.02, pitch:1.00 },
+  space:  { rate:0.94, pitch:0.86 },
+  history:{ rate:0.98, pitch:0.94 },
+  body:   { rate:1.00, pitch:1.00 },
+  psych:  { rate:1.00, pitch:1.06 },
+  money:  { rate:1.03, pitch:0.95 },
+  words:  { rate:1.00, pitch:1.12 },
+  how:    { rate:1.02, pitch:1.00 }
+};
+var voiceCache = null;
+function pickVoice(){
+  if(!SPEECH_OK) return null;
+  var voices = [];
+  try{ voices = speechSynthesis.getVoices() || []; }catch(e){}
+  if(!voices.length) return null;
+  if(voiceCache){
+    for(var i=0;i<voices.length;i++) if(voices[i]===voiceCache) return voiceCache;
+  }
+  var en = voices.filter(function(v){ return /^en([-_]|$)/i.test(v.lang || ''); });
+  var pool = en.length ? en : voices;
+  function score(v){
+    var n = (v.name || '').toLowerCase(), s = 0;
+    if(/premium|enhanced|natural|neural/.test(n)) s += 60;
+    if(/samantha|\bava\b|nicky|allison|serena/.test(n)) s += 50;
+    if(n.indexOf('google us english') > -1) s += 45;
+    else if(n.indexOf('google') > -1) s += 25;
+    if(v.lang === 'en-US') s += 20;
+    else if(/^en[-_]US/i.test(v.lang || '')) s += 15;
+    else if(/^en[-_]GB/i.test(v.lang || '')) s += 8;
+    if(v.default) s += 5;
+    if(/compact/.test(n)) s -= 40;   /* iOS compact voices are the robotic ones */
+    return s;
+  }
+  voiceCache = pool.slice().sort(function(a,b){ return score(b) - score(a); })[0] || null;
+  return voiceCache;
+}
+if(SPEECH_OK && speechSynthesis.addEventListener)
+  speechSynthesis.addEventListener('voiceschanged', function(){ voiceCache = null; pickVoice(); });
+
+var plainDiv = document.createElement('div');
+function plain(html){
+  plainDiv.innerHTML = html || '';
+  return (plainDiv.textContent || '').replace(/\s+/g, ' ').trim();
+}
+/* what the voice says for a feed card */
+function narrationFor(c){
+  if(c.type === 'quiz'){
+    var st = state.quiz[c.id];
+    var t = plain(c.question);
+    if(st && st.done){
+      t += ' The answer is ' + plain(c.options[c.answer]) + '. ' + plain(c.why);
+    } else {
+      t += ' ' + c.options.map(function(o, i){ return 'Option ' + 'ABC'[i] + ': ' + plain(o) + '.'; }).join(' ');
+    }
+    return t;
+  }
+  if(c.type === 'word'){
+    var letters = (c.word || '').replace(/[^A-Za-zÀ-ÿ]/g, '').split('').join(' ');
+    var w = 'The word is ' + plain(c.word) + '.';
+    if(letters.length > 1) w += ' ' + letters + '.';
+    return w + ' ' + plain(c.meaning) + ' ' + plain(c.example);
+  }
+  return (plain(c.hook) + ' ' + plain(c.body)).trim();
+}
+/* what the voice says inside a sheet: stories in full, saved quizzes with
+   their answer revealed */
+function sheetNarration(c){
+  if(c.type === 'story') return (plain(c.hook) + ' ' + plain(c.story)).trim();
+  if(c.type === 'quiz') return plain(c.question) + ' The answer is ' + plain(c.options[c.answer]) + '. ' + plain(c.why);
+  return narrationFor(c);
+}
+/* split into sentence-sized chunks (Safari cuts off long utterances);
+   chunks are queued in order and play as one narration */
+function chunkText(text, max){
+  max = max || 180;
+  var sentences = text.match(/[^.!?…]+(?:[.!?…]+["'”’)\]]*|\s*$)/g) || [text];
+  var chunks = [], cur = '';
+  function pushLong(s){
+    while(s.length > max){
+      var cut = s.lastIndexOf(' ', max);
+      if(cut < 40) cut = max;
+      chunks.push(s.slice(0, cut).trim());
+      s = s.slice(cut).trim();
+    }
+    if(s) chunks.push(s);
+  }
+  sentences.forEach(function(s){
+    s = s.trim(); if(!s) return;
+    if((cur + ' ' + s).trim().length <= max){ cur = (cur + ' ' + s).trim(); }
+    else { if(cur) chunks.push(cur); cur = ''; if(s.length > max) pushLong(s); else cur = s; }
+  });
+  if(cur) chunks.push(cur);
+  return chunks.filter(function(x){ return !!x; });
+}
+
+var speech = { id:null, where:null, token:0, watchdog:null, keepAlive:null };
+function paintListenUI(){
+  $$('.listen-btn').forEach(function(b){
+    var on = !!(speech.id && speech.where === 'card' && b.dataset.listen === speech.id);
+    b.classList.toggle('playing', on);
+    b.setAttribute('aria-label', on ? 'Stop narration' : 'Listen to this card');
+    var lab = b.parentElement ? b.parentElement.querySelector('.listen-lab') : null;
+    if(lab) lab.textContent = on ? 'Tap to stop' : 'Listen';
+  });
+  $$('.sheet-listen').forEach(function(b){
+    var on = !!(speech.id && speech.where === 'sheet' && b.dataset.listenSheet === speech.id);
+    b.classList.toggle('playing', on);
+    b.innerHTML = on ? ICON.stopSm + '<span>Stop</span>' : ICON.playSm + '<span>Listen</span>';
+  });
+}
+function stopSpeech(){
+  speech.token++;
+  if(SPEECH_OK){ try{ speechSynthesis.cancel(); }catch(e){} }
+  speech.id = null; speech.where = null;
+  clearTimeout(speech.watchdog); clearInterval(speech.keepAlive);
+  paintListenUI();
+}
+function speakText(id, where, text, topic){
+  if(!SPEECH_OK || !text) return;
+  stopSpeech();
+  var token = speech.token;
+  var chunks = chunkText(text);
+  if(!chunks.length) return;
+  var tune = VOICE_TUNE[topic] || { rate:1.0, pitch:1.0 };
+  var voice = pickVoice();
+  speech.id = id; speech.where = where;
+  chunks.forEach(function(txt, i){
+    var u = new SpeechSynthesisUtterance(txt);
+    if(voice){
+      /* a voice object the engine refuses must never kill the narration */
+      try{ u.voice = voice; }catch(e){}
+      u.lang = voice.lang || 'en-US';
+    }
+    else u.lang = 'en-US';
+    u.rate = tune.rate; u.pitch = tune.pitch;
+    if(i === chunks.length - 1)
+      u.onend = u.onerror = function(){ if(speech.token === token) stopSpeech(); };
+    try{ speechSynthesis.speak(u); }catch(e){}
+  });
+  /* Chrome desktop can stall mid-utterance on long text; a gentle resume
+     keeps it talking. Harmless elsewhere. */
+  clearInterval(speech.keepAlive);
+  speech.keepAlive = setInterval(function(){
+    if(speech.token !== token){ clearInterval(speech.keepAlive); return; }
+    try{ if(speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
+  }, 8000);
+  /* iOS refuses speechSynthesis until a user gesture has unlocked it. If
+     this call was silently refused, don't leave a stuck "playing" button. */
+  clearTimeout(speech.watchdog);
+  speech.watchdog = setTimeout(function(){
+    var live = false;
+    try{ live = !!(speechSynthesis.speaking || speechSynthesis.pending); }catch(e){}
+    if(speech.token === token && !live) stopSpeech();
+  }, 700);
+  paintListenUI();
+}
+function toggleCardSpeech(id){
+  var c = CARDS[id]; if(!c) return;
+  if(speech.id === id && speech.where === 'card'){ stopSpeech(); return; }
+  speakText(id, 'card', narrationFor(c), c.topic);
+}
+function toggleSheetSpeech(id){
+  var c = CARDS[id]; if(!c) return;
+  if(speech.id === id && speech.where === 'sheet'){ stopSpeech(); return; }
+  speakText(id, 'sheet', sheetNarration(c), c.topic);
+}
+
+/* auto-listen: when the header toggle is on, the card that lands reads
+   itself; scrolling, switching tabs or backgrounding stops it at once */
+var listenOn = load('listen', false);
+var autoplayTimer = null;
+function scheduleAutoplay(){
+  clearTimeout(autoplayTimer);
+  if(!listenOn || !SPEECH_OK) return;
+  autoplayTimer = setTimeout(function(){
+    if(!state.onboarded || !currentId) return;
+    if(!$('#view-feed').classList.contains('on')) return;
+    if(sheetWrap.classList.contains('on')) return;
+    if(speech.id === currentId && speech.where === 'card') return;
+    var c = CARDS[currentId];
+    if(c) speakText(c.id, 'card', narrationFor(c), c.topic);
+  }, 350);
+}
+var listenPill = $('#listenPill');
+function paintListenPill(){
+  if(!listenPill) return;
+  listenPill.classList.toggle('on', !!listenOn);
+  listenPill.setAttribute('aria-pressed', listenOn ? 'true' : 'false');
+}
+if(listenPill) listenPill.addEventListener('click', function(){
+  listenOn = !listenOn;
+  save('listen', listenOn);
+  paintListenPill();
+  if(listenOn){
+    toast('Auto-listen on — cards read themselves');
+    /* this tap is the gesture that unlocks speech on iOS, so start the
+       current card right away instead of waiting out the debounce */
+    var c = currentId ? CARDS[currentId] : null;
+    if(c && state.onboarded) speakText(c.id, 'card', narrationFor(c), c.topic);
+    else scheduleAutoplay();
+  } else {
+    stopSpeech();
+    toast('Auto-listen off');
+  }
+});
+paintListenPill();
+document.addEventListener('visibilitychange', function(){ if(document.hidden) stopSpeech(); });
 
 /* ---------------- topics ---------------- */
 function topicRow(t){
@@ -538,12 +790,15 @@ function renderYou(){
 
 /* ---------------- tabs ---------------- */
 function showView(name){
+  stopSpeech();
+  clearTimeout(autoplayTimer);
   $$('.view').forEach(function(v){ v.classList.remove('on'); });
   $('#view-'+name).classList.add('on');
   $$('.tab').forEach(function(t){ t.classList.toggle('on', t.dataset.view===name); });
   if(name==='saved') renderSaved();
   if(name==='you') renderYou();
   if(name==='topics') renderTopics();
+  if(name==='feed') scheduleAutoplay();
 }
 $$('.tab').forEach(function(t){ t.addEventListener('click', function(){ showView(t.dataset.view); }); });
 $('#mixPill').addEventListener('click', function(){ showView('topics'); });

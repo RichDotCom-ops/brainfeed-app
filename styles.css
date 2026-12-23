@@ -100,6 +100,17 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .fcard[data-fit="4"] .answer .check{ width:24px; height:24px; }
 .fcard[data-fit="4"] .quiz-feedback{ margin-top:10px; padding:11px 13px; font-size:13.5px; line-height:1.42; }
 .fcard[data-fit="4"] .quiz-status{ display:none; }
+/* step 5 is quiz-only, reached only when a long-option quiz still overflows
+   at step 4 on the smallest screens (the listen row costs ~78px of zone):
+   everything tightens once more so the card fits without touching the meta */
+.fcard[data-fit="5"] .chip{ font-size:10px; padding:6px 11px; letter-spacing:1.2px; }
+.fcard[data-fit="5"] .quiz-q{ font-size:17px; margin-top:10px; line-height:1.15; }
+.fcard[data-fit="5"] .quiz-answers{ margin-top:12px; gap:7px; }
+.fcard[data-fit="5"] .answer{ padding:8px 12px; font-size:14px; line-height:1.25; border-radius:15px; }
+.fcard[data-fit="5"] .answer .letter{ width:22px; height:22px; font-size:11px; }
+.fcard[data-fit="5"] .answer .check{ width:22px; height:22px; }
+.fcard[data-fit="5"] .quiz-feedback{ margin-top:9px; padding:10px 12px; font-size:13px; line-height:1.4; }
+.fcard[data-fit="5"] .quiz-status{ display:none; }
 
 .card-meta{ flex:none; margin-top:auto; margin-right:80px; padding-top:12px;
   font-size:13px; font-weight:600; color:var(--ink); }
@@ -244,3 +255,42 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
   background:var(--ink); color:#fff; font-size:13.5px; font-weight:600; padding:11px 19px; border-radius:999px;
   opacity:0; pointer-events:none; transition:all .25s ease; z-index:70; white-space:nowrap; box-shadow:0 10px 24px rgba(17,17,17,.25); }
 .toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ---------- listen (card narration) ---------- */
+.head-pills{ display:flex; gap:8px; }
+.listen-pill.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+/* center play row: in flow between the content zone and the meta row, so
+   fitCard's clipped zone, the meta row and the right rail can never collide
+   with it; centering matches the content column (rail width reserved) */
+.listen-row{ flex:none; display:flex; flex-direction:column; align-items:center; gap:5px;
+  padding:12px 0 4px; margin-right:64px; }
+.listen-btn{ position:relative; width:54px; height:54px; border-radius:50%; background:var(--ink); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 12px 24px rgba(17,17,17,.22); transition:transform .12s ease; }
+.listen-btn:active{ transform:scale(.92); }
+.listen-btn .ic-play{ margin-left:3px; }
+.listen-btn .eq{ display:none; align-items:flex-end; gap:3.5px; height:20px; }
+.listen-btn .eq i{ width:4px; border-radius:2px; background:var(--amber); transform-origin:bottom;
+  animation:eq .9s ease-in-out infinite; }
+.listen-btn .eq i:nth-child(1){ height:12px; }
+.listen-btn .eq i:nth-child(2){ height:19px; animation-delay:.18s; }
+.listen-btn .eq i:nth-child(3){ height:9px; animation-delay:.36s; }
+@keyframes eq{ 0%,100%{ transform:scaleY(.5); } 50%{ transform:scaleY(1); } }
+.listen-btn.playing .ic-play{ display:none; }
+.listen-btn.playing .eq{ display:flex; }
+.listen-btn.playing::after{ content:''; position:absolute; inset:-6px; border-radius:50%;
+  border:2px solid rgba(242,169,59,.55); animation:listenpulse 1.6s ease-out infinite; }
+@keyframes listenpulse{ 0%{ transform:scale(.86); opacity:.9; } 100%{ transform:scale(1.28); opacity:0; } }
+.listen-lab{ font-size:10.5px; font-weight:700; letter-spacing:1.6px; color:var(--gray); text-transform:uppercase; }
+
+.sheet-listen{ margin-top:14px; display:inline-flex; align-items:center; gap:8px; background:var(--ink); color:#fff;
+  border-radius:999px; padding:11px 19px; font-size:13.5px; font-weight:700; box-shadow:0 8px 18px rgba(17,17,17,.18); }
+.sheet-listen.playing{ background:var(--amber); color:var(--ink); box-shadow:0 8px 18px rgba(242,169,59,.35); }
+
+.voice-note{ margin-top:12px; background:#fff; border:1px solid var(--line); border-radius:20px;
+  padding:15px 17px; font-size:13.5px; line-height:1.55; font-weight:500; color:#3A352B; }
+.voice-note b{ display:block; font-size:14.5px; font-weight:800; color:var(--ink); margin-bottom:3px; }
+
+/* no speech synthesis on this browser: hide every listen affordance */
+.no-speech .listen-row, .no-speech .listen-pill, .no-speech .sheet-listen, .no-speech .voice-note{ display:none !important; }

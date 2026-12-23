@@ -250,6 +250,46 @@ rendered with), long cards simply overflowed onto it.
   `content/cards-money-body-2.js`, `content/cards-words-how-2.js`,
   `content/cards-topup.js` and `store-shots/*.png` (6 screenshots).
 
+## Listen — card narration (2026-12-23, Hassan's ask)
+
+- **Center play button on every feed card**: an in-flow `.listen-row` between
+  the clipped content zone and the meta row (ink circle, play triangle;
+  while speaking it shows an amber equalizer animation + pulse ring and the
+  label flips to "Tap to stop"). In-flow placement means fitCard's zone,
+  the meta row and the right rail can never collide with it — the price is
+  ~78px of content-zone height, absorbed by the existing fit steps/clamp.
+  One knock-on: quiz cards gained a **fit step 5** (`styles.css`, cap in
+  `fitCard` raised 4 → 5) — the long-option sprinkler quiz overflowed its
+  zone by ~4px at 320×693 once the listen row took its space; step 5
+  tightens chip/question/answers once more and it fits cleanly.
+- **Narration text per type**: facts/stories read hook + body; word cards
+  read the word, its letter-by-letter spelling, meaning and example; quiz
+  cards read question + options (once answered: the correct answer + the
+  explanation). Story sheets get their own Listen button that reads the
+  full story; saved-card sheets narrate their card the same way.
+- **Voice**: Web Speech API (`speechSynthesis`) — the phone's own voices,
+  no server. `pickVoice()` scores installed English voices: premium /
+  enhanced / natural / neural first, named Siri voices (Samantha, Ava,
+  Nicky…) next, then Google US English, then the default; iOS "compact"
+  voices are penalised. Rate/pitch are tuned slightly per topic
+  (Space 0.94/0.86 — slower, deeper; Words 1.00/1.12 — brighter; all within
+  a natural range). Long text is chunked at sentence boundaries (~180
+  chars) because Safari truncates single long utterances; a gentle
+  `resume()` keep-alive covers Chrome's long-utterance stall, and a 700ms
+  watchdog silently resets the button if iOS refused a pre-gesture call.
+- **Auto-listen toggle**: "Listen" pill in the feed header next to "Your
+  mix" (default OFF, persisted as `bf_listen`). When on, the card that
+  lands reads itself ~350ms after the snap settles; scrolling to another
+  card, switching tabs, opening a sheet or backgrounding the app stops
+  speech immediately. The pill tap itself speaks the current card — that
+  tap is the user gesture that unlocks speech on iOS.
+- **You tab** carries a short voice note: narration uses the phone's
+  built-in voices, with the tip to download an enhanced/Premium Siri voice
+  (Settings → Accessibility → Spoken Content → Voices) for the best sound.
+  Browsers without speech synthesis hide every listen affordance
+  (`body.no-speech`).
+- `sw.js`: cache bumped `brainfeed-v5` → `brainfeed-v6`.
+
 ## Decisions
 - 2026-12-23 (Hassan): Like/save counts in the prototype are local placeholder numbers. Decision: make them REAL with a server before launch — a small backend will count likes/saves across all users, and the app will read/write real totals. Do not launch with fake counts. (The heart's local taste-learning behavior stays regardless.)
 - 2026-12-23 (Hassan, supersedes the entry above): KEEP the seeded like/save counts. His call: people are drawn to posts that already show a lot of likes (social proof). The counts stay as they are in the product. If a server is built later, it can take over from the seeded numbers.
