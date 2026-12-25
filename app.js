@@ -356,7 +356,7 @@ if(document.fonts && document.fonts.addEventListener) document.fonts.addEventLis
 /* a late font swap can land after fonts.ready resolved (slow network,
    service-worker cache) — refit once more shortly after load so the fit
    is always computed against the final rendered text */
-window.addEventListener('load', function(){ setTimeout(refitAll, 400); });
+window.addEventListener('load', function(){ setTimeout(refitAll, 400); setTimeout(refitAll, 1500); });
 
 function restoreQuiz(el, c){
   var st = state.quiz[c.id];
@@ -456,6 +456,14 @@ document.addEventListener('click', function(e){
   if(storyBtn){ openStory(CARDS[storyBtn.dataset.story]); return; }
   var ans = e.target.closest('.answer');
   if(ans && !ans.disabled){ answerQuiz(ans); return; }
+  /* tap a card's text → open it in the full-screen reader. Rail buttons
+     and quiz answers returned above, so they never trigger this. Quiz
+     cards are skipped so a tap can never spoil an unanswered quiz. */
+  var tapCard = e.target.closest('.fcard');
+  if(tapCard && feedEl.contains(tapCard)){
+    var tc = CARDS[tapCard.dataset.id];
+    if(tc && tc.type!=='quiz') openReader(tc);
+  }
 });
 function refreshRail(id){
   $$('.fcard[data-id="'+id+'"] .rail').forEach(function(r){
@@ -558,6 +566,22 @@ function openSavedCard(c){
     var i = state.saves.indexOf(c.id); if(i>-1) state.saves.splice(i,1);
     persist(); refreshRail(c.id); renderSaved(); closeSheet(); toast('Removed from Saved');
   });
+}
+/* full-screen reader: tapping a card opens its complete, unclipped text
+   in the sheet — Hassan's fix for cards whose body gets cut off on
+   small phone screens (his iPhone renders at 320 CSS px wide) */
+function openReader(c){
+  if(!c) return;
+  var html = chipHTML(c);
+  if(c.type==='word'){
+    html += '<div class="word-big">'+c.word+'</div><div class="word-pron">'+c.pron+'</div>'
+      + '<p class="word-meaning">'+c.meaning+'</p><div class="word-example"><b>DID YOU KNOW</b>'+c.example+'</div>';
+  } else {
+    html += '<h2 style="margin-top:14px;">'+hookHTML(c)+'</h2><p class="nugget">'+c.body+'</p>';
+    if(c.type==='story') html += '<div class="story-body">'+c.story+'</div>';
+  }
+  html += '<div class="sheet-meta">'+c.source+' · '+readLabel(c.read)+'</div>';
+  openSheet(html);
 }
 
 /* ---------------- topics ---------------- */
@@ -729,4 +753,8 @@ renderTopics();
 renderNotif();
 rebuildDeck();
 if(!state.onboarded) showOnboarding();
+else if(!load('readerHint', false)){
+  save('readerHint', true);
+  setTimeout(function(){ toast('Tip: tap any card to read it full screen'); }, 1600);
+}
 })();
