@@ -12,13 +12,16 @@ var GLYPHS = {
   psych:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#D9940D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 5.2a5.4 5.4 0 1 1 3.6 9.5c-.7.3-1 .8-1.1 1.6l-.1.9h-1.2l-.1-.9c-.1-.8-.4-1.3-1.1-1.6a5.4 5.4 0 0 1 0-9.5Z"/><path d="M9.8 20.5h4.4"/></svg>',
   money:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="1.7"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="3.4"/></svg>',
   words:'<span style="font-weight:800;font-size:16px;color:#F0563A;">Aa</span>',
-  how:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#D9940D" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>'
+  how:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#D9940D" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>',
+  bible:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#F0563A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.2C10 4.6 7.2 4.1 4 4.4v13.2c3.2-.3 6 .2 8 1.8 2-1.6 4.8-2.1 8-1.8V4.4c-3.2-.3-6 .2-8 1.8Z"/><path d="M12 6.2v13.2"/></svg>',
+  quran:'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2B50E0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8.5 8.5 0 1 1 9.5 4.5a7 7 0 0 0 10 10Z"/><path d="M18.6 4.2l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6Z" fill="#2B50E0" stroke="none"/></svg>'
 };
 var WELLS = {
   science:'background:rgba(43,80,224,.12);', space:'background:rgba(242,169,59,.16);',
   history:'background:rgba(240,86,58,.12);', body:'background:rgba(43,80,224,.12);',
   psych:'background:rgba(245,185,63,.18);', money:'background:rgba(17,17,17,.07);',
-  words:'background:rgba(240,86,58,.12);', how:'background:rgba(245,185,63,.18);'
+  words:'background:rgba(240,86,58,.12);', how:'background:rgba(245,185,63,.18);',
+  bible:'background:rgba(240,86,58,.12);', quran:'background:rgba(43,80,224,.12);'
 };
 var TOPICS = [
   { id:'science', name:'Science',          desc:'How the natural world works' },
@@ -28,7 +31,9 @@ var TOPICS = [
   { id:'psych',   name:'Psychology',       desc:'Why your mind does what it does' },
   { id:'money',   name:'Money',            desc:'How money and markets work' },
   { id:'words',   name:'Words',            desc:'Origins and language surprises' },
-  { id:'how',     name:'How Things Work',  desc:'Everyday machines, explained' }
+  { id:'how',     name:'How Things Work',  desc:'Everyday machines, explained' },
+  { id:'bible',   name:'The Bible',        desc:'Stories, verses and the book itself' },
+  { id:'quran',   name:'Quran & Islam',    desc:'Teachings, stories and the faith' }
 ];
 var TOPIC_NAME = {}; TOPICS.forEach(function(t){ TOPIC_NAME[t.id]=t.name; });
 var ALL_CARDS = window.BF_CARDS.concat(window.BF_CARDS_EXTRA || []);
@@ -41,7 +46,7 @@ function todayKey(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMo
 
 var state = {
   onboarded: load('onboarded', false),
-  topics: load('topics', { science:true, space:true, history:true, body:true, psych:true, money:false, words:true, how:false }),
+  topics: load('topics', { science:true, space:true, history:true, body:true, psych:true, money:false, words:true, how:false, bible:false, quran:false }),
   likes: load('likes', {}),
   saves: load('saves', []),           /* array of card ids, newest first */
   quiz: load('quiz', {}),             /* id -> {done:true, correct:true} */
@@ -568,7 +573,7 @@ function renderTopics(){
   $('#topicsList').innerHTML = html;
   $('#obTopicsList').innerHTML = html;
   var n = TOPICS.filter(function(t){ return state.topics[t.id]; }).length;
-  var txt = '<b>'+n+' of 8</b> topics on';
+  var txt = '<b>'+n+' of '+TOPICS.length+'</b> topics on';
   $('#mixCount').innerHTML = txt; $('#obMixCount').innerHTML = txt;
 }
 document.addEventListener('click', function(e){

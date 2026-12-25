@@ -88,6 +88,7 @@ button{ font-family:inherit; border:none; background:none; cursor:pointer; color
 .chip.c-history{ background:var(--coral); } .chip.c-body{ background:var(--blue); }
 .chip.c-psych{ background:#D9940D; } .chip.c-money{ background:var(--ink); }
 .chip.c-words{ background:var(--coral); } .chip.c-how{ background:var(--blue); }
+.chip.c-bible{ background:var(--coral); } .chip.c-quran{ background:var(--blue); }
 .chip.c-quiz{ background:var(--coral); }
 .hook{ margin-top:20px; font-size:34px; font-weight:800; line-height:1.12; letter-spacing:-.7px; }
 .hook .hl{ background:linear-gradient(transparent 64%, rgba(242,169,59,.5) 64%, rgba(242,169,59,.5) 94%, transparent 94%); }
