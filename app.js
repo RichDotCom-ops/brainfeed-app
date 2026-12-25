@@ -494,8 +494,9 @@ function likeBurst(ract){
     (function(el){ setTimeout(function(){ el.remove(); }, 620); })(p);
   }
 }
-function shareCard(c){
-  var text = (c.type==='quiz' ? c.question : c.type==='word' ? c.hook : c.hook) + ' — via Brainfeed';
+function shareText(c){
+  var head = c.type==='quiz' ? c.question : c.type==='word' ? (c.word+' — '+c.meaning) : c.hook;
+  var text = head + ' — via Brainfeed';
   var data = { title:'Brainfeed', text:text, url: location.href };
   if(navigator.share){ navigator.share(data).catch(function(){}); }
   else if(navigator.clipboard){
@@ -503,6 +504,131 @@ function shareCard(c){
       .then(function(){ toast('Copied — share it anywhere'); })
       .catch(function(){ toast('Sharing not available here'); });
   } else toast('Sharing not available here');
+}
+/* ---------------- share a card as a picture ----------------
+   Renders the card onto a canvas in the app's own style (cream ground,
+   topic chip, big hook, body, Brainfeed footer) and shares the PNG.
+   Hassan picked this as the one update on 2026-12-24: every shared
+   picture is a free ad that carries the brand. Ladder: share the file
+   where the device supports it, else a preview sheet with save +
+   long-press, else the plain text share. Quiz pictures never mark
+   the answer — the question is the hook. */
+var CHIP_COLORS = { science:'#2B50E0', space:'#F2A93B', history:'#F0563A', body:'#2B50E0',
+  psych:'#D9940D', money:'#111111', words:'#F0563A', how:'#2B50E0', bible:'#F0563A', quran:'#2B50E0' };
+function stripTags(s){ return String(s||'').replace(/<[^>]+>/g,''); }
+function wrapLines(ctx, text, maxW){
+  var words = String(text).split(/\s+/), lines = [], line = '';
+  words.forEach(function(w){
+    var t = line ? line+' '+w : w;
+    if(ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t;
+  });
+  if(line) lines.push(line);
+  return lines;
+}
+function drawShareImage(c){
+  var W = 1080, H = 1350, PAD = 84, CW = W - PAD*2;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  x.fillStyle = '#FBF7EF'; x.fillRect(0,0,W,H);
+  x.textBaseline = 'alphabetic';
+  /* wordmark */
+  x.fillStyle = '#111111'; x.font = '900 56px Outfit, sans-serif';
+  x.fillText('Brainfeed', PAD, 128);
+  var wmW = x.measureText('Brainfeed').width;
+  x.fillStyle = '#F2A93B'; x.fillText('.', PAD + wmW + 2, 128);
+  /* topic chip */
+  var label = (c.type==='quiz' ? 'QUICK CHECK · ' : '') + (TOPIC_NAME[c.topic]||'').toUpperCase() + (c.type==='story' ? ' · STORY' : '');
+  var chipColor = c.type==='quiz' ? '#F0563A' : (CHIP_COLORS[c.topic] || '#111111');
+  x.font = '800 34px Outfit, sans-serif';
+  var chipW = x.measureText(label).width + 76;
+  x.fillStyle = chipColor;
+  x.beginPath(); x.roundRect(PAD, 176, chipW, 74, 37); x.fill();
+  x.fillStyle = chipColor==='#F2A93B' ? '#111111' : '#FFFFFF';
+  x.beginPath(); x.arc(PAD + 36, 213, 8, 0, Math.PI*2); x.fill();
+  x.fillText(label, PAD + 58, 226);
+  var y = 316;
+  function hookBlock(text){
+    var size = 96;
+    var lines;
+    do { x.font = '800 '+size+'px Outfit, sans-serif'; lines = wrapLines(x, text, CW); size -= 8; }
+    while(lines.length > 5 && size > 56);
+    x.fillStyle = '#111111';
+    lines.forEach(function(ln){ y += size*1.08; x.fillText(ln, PAD, y); });
+    y += 30;
+  }
+  function bodyBlock(text, font, lh, color, maxLines){
+    x.font = font; x.fillStyle = color;
+    var lines = wrapLines(x, text, CW);
+    if(maxLines && lines.length > maxLines){ lines = lines.slice(0, maxLines); lines[maxLines-1] += '…'; }
+    lines.forEach(function(ln){ y += lh; x.fillText(ln, PAD, y); });
+    y += 18;
+  }
+  if(c.type==='quiz'){
+    hookBlock(c.question);
+    y += 16;
+    c.options.forEach(function(o, i){
+      x.fillStyle = '#FFFFFF'; x.strokeStyle = 'rgba(17,17,17,.18)'; x.lineWidth = 3;
+      x.beginPath(); x.roundRect(PAD, y, CW, 104, 26); x.fill(); x.stroke();
+      x.fillStyle = '#111111'; x.font = '800 42px Outfit, sans-serif';
+      x.fillText('ABC'[i], PAD + 38, y + 68);
+      x.font = '600 42px Outfit, sans-serif';
+      x.fillText(o, PAD + 104, y + 68);
+      y += 128;
+    });
+    y += 6;
+    bodyBlock('Can you answer it?', '700 40px Outfit, sans-serif', 54, '#6E6A61');
+  } else if(c.type==='word'){
+    x.fillStyle = '#111111'; x.font = '900 118px Outfit, sans-serif';
+    var wl = wrapLines(x, c.word, CW); wl.forEach(function(ln){ y += 122; x.fillText(ln, PAD, y); });
+    y += 8;
+    bodyBlock(c.pron||'', '600 42px Outfit, sans-serif', 56, '#6E6A61');
+    bodyBlock(stripTags(c.meaning), '500 46px Outfit, sans-serif', 64, '#2A2A26');
+    bodyBlock(stripTags(c.example), '500 40px Outfit, sans-serif', 56, '#6E6A61');
+  } else {
+    hookBlock(c.hook);
+    bodyBlock(stripTags(c.body), '500 46px Outfit, sans-serif', 64, '#2A2A26', 11);
+    if(c.type==='story') bodyBlock('Read the full story in the app.', '700 40px Outfit, sans-serif', 54, '#6E6A61');
+  }
+  /* footer */
+  x.strokeStyle = 'rgba(17,17,17,.16)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(PAD, H - 208); x.lineTo(W - PAD, H - 208); x.stroke();
+  x.fillStyle = '#111111'; x.font = '900 46px Outfit, sans-serif';
+  x.fillText('Brainfeed', PAD, H - 128);
+  var fw = x.measureText('Brainfeed').width;
+  x.fillStyle = '#F2A93B'; x.fillText('.', PAD + fw + 2, H - 128);
+  x.fillStyle = '#6E6A61'; x.font = '600 38px Outfit, sans-serif';
+  x.fillText('Doomscroll. Learn something.', PAD, H - 66);
+  return cv;
+}
+function shareCard(c){
+  function go(){
+    var cv;
+    try { cv = drawShareImage(c); } catch(e){ shareText(c); return; }
+    if(cv.toBlob){
+      cv.toBlob(function(blob){
+        if(blob && navigator.canShare){
+          try {
+            var file = new File([blob], 'brainfeed-card.png', { type:'image/png' });
+            if(navigator.canShare({ files:[file] })){
+              navigator.share({ files:[file], title:'Brainfeed' }).catch(function(){});
+              return;
+            }
+          } catch(e){ /* fall through to the preview sheet */ }
+        }
+        if(blob){ openSharePreview(c, blob); } else shareText(c);
+      }, 'image/png');
+    } else shareText(c);
+  }
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
+}
+function openSharePreview(c, blob){
+  var url = URL.createObjectURL(blob);
+  openSheet('<h2 style="margin-top:6px;">Share this card</h2>'
+    + '<img class="share-img" src="'+url+'" alt="A picture of this Brainfeed card">'
+    + '<a class="read-story share-save" href="'+url+'" download="brainfeed-card.png">Save the picture</a>'
+    + '<button class="read-story" id="shareTextBtn" style="margin-top:10px;">Share as text instead</button>'
+    + '<div class="sheet-meta">On your phone you can also long-press the picture to save it or share it.</div>');
+  $('#shareTextBtn').addEventListener('click', function(){ closeSheet(); shareText(c); });
 }
 function answerQuiz(btn){
   var id = btn.dataset.q, i = parseInt(btn.dataset.i,10), c = CARDS[id];
